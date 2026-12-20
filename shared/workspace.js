@@ -14,7 +14,12 @@ const RS = (() => {
   const PAGES = {bowtie:'index.html', trees:'decision-tree.html', tabletop:'tabletop.html'};
   const NAMES = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
   const WS_RE = /^w[a-z0-9]{4,30}$/, SEED_RE = /^[a-z][a-z0-9_]{0,59}$/;
-  const MAX_WS = 30, MAX_FILE = 8e6;
+  const MAX_WS = 30;
+  // Largest file each page opens (bowtie, decision trees and scenario files 8 MB, tabletop files 20 MB): JSON.parse of a
+  // huge file freezes the tab. tooLarge() gives the message shown instead, or '' when the file is small enough.
+  const MAX_OPEN = {bowtie:8e6, trees:8e6, scenario:8e6, tabletop:20e6};
+  const tooLarge = (f, kind) => { const max = MAX_OPEN[kind] || 8e6, mb = n => { const v = n / 1e6; return (v >= 100 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)) + ' MB'; };
+    return f && f.size > max ? `That file is ${mb(f.size)}, larger than the ${mb(max)} this page opens. Check that it is the right file.` : ''; };
   // Tab-only storage (File ▸ Keep work in this tab only, ON by default). Chrome and Edge give every page opened from disk
   // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
   // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
@@ -199,7 +204,7 @@ const RS = (() => {
   }
   function openFile(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > MAX_FILE) { cfg.toast && cfg.toast('That file is too large'); return; }
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const big = tooLarge(f, 'scenario'); if (big) { cfg.toast && cfg.toast(big); return; }
       f.text().then(t => { let v = null; try { v = JSON.parse(t); } catch(err) {} const msg = importBundle(v); if (msg) { cfg.toast && cfg.toast(msg); return; } leave(); reload(); }); };
     inp.click();
   }
@@ -491,5 +496,5 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {tooLarge, MAX_OPEN, openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();

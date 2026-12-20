@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H0HHBNddbKoUxyPDpypMFK/tZmnmRxF6lPNDydhKNco='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -463,7 +463,12 @@ const RS = (() => {
   const PAGES = {bowtie:'index.html', trees:'decision-tree.html', tabletop:'tabletop.html'};
   const NAMES = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
   const WS_RE = /^w[a-z0-9]{4,30}$/, SEED_RE = /^[a-z][a-z0-9_]{0,59}$/;
-  const MAX_WS = 30, MAX_FILE = 8e6;
+  const MAX_WS = 30;
+  // Largest file each page opens (bowtie, decision trees and scenario files 8 MB, tabletop files 20 MB): JSON.parse of a
+  // huge file freezes the tab. tooLarge() gives the message shown instead, or '' when the file is small enough.
+  const MAX_OPEN = {bowtie:8e6, trees:8e6, scenario:8e6, tabletop:20e6};
+  const tooLarge = (f, kind) => { const max = MAX_OPEN[kind] || 8e6, mb = n => { const v = n / 1e6; return (v >= 100 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)) + ' MB'; };
+    return f && f.size > max ? `That file is ${mb(f.size)}, larger than the ${mb(max)} this page opens. Check that it is the right file.` : ''; };
   // Tab-only storage (File ▸ Keep work in this tab only, ON by default). Chrome and Edge give every page opened from disk
   // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
   // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
@@ -648,7 +653,7 @@ const RS = (() => {
   }
   function openFile(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > MAX_FILE) { cfg.toast && cfg.toast('That file is too large'); return; }
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const big = tooLarge(f, 'scenario'); if (big) { cfg.toast && cfg.toast(big); return; }
       f.text().then(t => { let v = null; try { v = JSON.parse(t); } catch(err) {} const msg = importBundle(v); if (msg) { cfg.toast && cfg.toast(msg); return; } leave(); reload(); }); };
     inp.click();
   }
@@ -940,7 +945,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {tooLarge, MAX_OPEN, openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
@@ -2363,7 +2368,7 @@ function mdInline(s){
   return s.replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 }
 function md(src){
   const lines = esc(String(src || '')).split('\n');
@@ -5190,6 +5195,7 @@ function openText(txt, fname){
 }
 $('#file').addEventListener('change', e => {
   const file = e.target.files[0]; if (!file) return;
+  const big = RS.tooLarge(file, 'bowtie'); if (big) { toast(big); e.target.value = ''; return; }
   file.text().then(txt => { if (openText(txt, file.name)) FILELINK.opened(file.name); });
   e.target.value = '';
 });
@@ -5295,7 +5301,7 @@ function makeFileLink(c){
     let h;
     try { [h] = await window.showOpenFilePicker({types, multiple:false}); }
     catch (e) { if (!e || e.name !== 'AbortError') toast('Open failed: ' + (e && e.message)); return; }
-    try { const f = await h.getFile(); if (c.open(await f.text(), f.name)) { handle = h; name = f.name; saved = null; mark(false); show(); } }
+    try { const f = await h.getFile(); const big = RS.tooLarge(f, c.kind); if (big) { toast(big); return; } if (c.open(await f.text(), f.name)) { handle = h; name = f.name; saved = null; mark(false); show(); } }
     catch (e) { toast('Could not open: ' + e.message); }
   }
   // auto-save: only to a linked file, only when something changed, and only if writing is already allowed (no prompts)
@@ -5313,7 +5319,7 @@ function makeFileLink(c){
     get state(){ return {name, dirty, linked:!!handle, auto}; }
   };
 }
-window.FILELINK = makeFileLink({label:'Bowtie diagram', autoKey:'bowtie-studio.autosave', dirtyKey:() => RS.key('bowtie') + '.unsaved', suggest:() => fileBase() + '.bowtie.json', upload:() => $('#file').click(), open:openText,
+window.FILELINK = makeFileLink({kind:'bowtie', label:'Bowtie diagram', autoKey:'bowtie-studio.autosave', dirtyKey:() => RS.key('bowtie') + '.unsaved', suggest:() => fileBase() + '.bowtie.json', upload:() => $('#file').click(), open:openText,
   serialize:() => { D.customApps = diagramCustomApps(D); return JSON.stringify(Object.assign({format:'bowtie-studio', version:1}, D), null, 2); }});
 $('#fAuto').addEventListener('change', e => FILELINK.setAuto(e.target.checked));
 $('#bSettings').onclick = () => RS.openSettings({show:fSelect('Theme', 'settings', 'theme', D.settings.theme, Object.entries(THEMES).map(([k, t]) => [k, t.name])) + showChecks(D.settings),
