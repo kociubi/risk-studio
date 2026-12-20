@@ -465,18 +465,19 @@ const RS = (() => {
   // and other pages can't read them, the three Risk Studio pages still share them in this tab, and they are gone when the
   // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
   const STORE_KEY = 'riskstudio.storage';
-  const LOCAL_ONLY = /^(riskstudio\.(storage|start)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
   // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
   // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
   // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
-  // that in sessionStorage, and a page that then finds localStorage completely empty reloads itself (at most 3 times; after
-  // that the storage really is empty, for example cleared from another tab, and the page opens as it is).
+  // that in sessionStorage and keeps a marker in localStorage (both riskstudio.ls); a page that then finds the marker missing
+  // reloads itself (at most 3 times; after that the storage really was emptied, for example from another tab, and the page
+  // opens as it is).
   const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry';
-  const seen = () => { try { sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
+  const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
   const reloading = (() => {
     try {
-      if (localStorage.length > 0) { sessionStorage.removeItem(RETRY); seen(); return false; }
-      if (sessionStorage.getItem(SEEN) !== '1') return false;
+      if (localStorage.getItem(SEEN) === '1') { sessionStorage.removeItem(RETRY); sessionStorage.setItem(SEEN, '1'); return false; }
+      if (sessionStorage.getItem(SEEN) !== '1') { if (localStorage.length > 0) seen(); return false; }  // first page in this tab
       const n = +sessionStorage.getItem(RETRY) || 0;
       if (n >= 3) { sessionStorage.removeItem(RETRY); sessionStorage.removeItem(SEEN); return false; }
       sessionStorage.setItem(RETRY, String(n + 1));

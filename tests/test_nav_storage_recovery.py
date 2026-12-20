@@ -10,7 +10,7 @@ FAKE_EMPTY = """
 (() => {
   const n = +sessionStorage.getItem('test.fakeEmpty') || 0; if (n < 1) return;   // fake an empty storage on the next n page loads
   sessionStorage.setItem('test.fakeEmpty', String(n - 1));
-  const m = new Map();
+  const m = new Map([['other.app', '1']]);   // not always empty: an init script, or another app's key, may write first
   const fake = {get length(){ return m.size; }, key:i => [...m.keys()][i] ?? null, getItem:k => m.has(String(k)) ? m.get(String(k)) : null,
     setItem:(k, v) => { m.set(String(k), String(v)); window.__fakeWrites = (window.__fakeWrites || 0) + 1; }, removeItem:k => { m.delete(String(k)); }, clear:() => m.clear()};
   Object.defineProperty(window, 'localStorage', {value:fake, configurable:true});
