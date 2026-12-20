@@ -1,9 +1,11 @@
-import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from _common import APP_URL, DTREE_URL, TABLETOP_URL, CHROME, NO_FS_API
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from _common import APP_URL, DTREE_URL, TABLETOP_URL, CHROME, NO_FS_API, default_storage
 import asyncio
 from playwright.async_api import async_playwright
-# File > Keep work in this tab only: documents leave localStorage (which every page opened from disk can read) for this
-# tab's sessionStorage. The three pages still share them in the tab, a new tab can't see them, closing the tab with work
-# not saved to a file asks first (moving between Risk Studio pages doesn't), and turning it off moves the work back.
+# Tab-only storage (on by default; File > Keep work in this tab only): documents stay in this tab's sessionStorage, out of
+# localStorage (which every page opened from disk can read). A fresh browser starts with it on; a browser that already
+# holds work asks once before moving it. The three pages still share the work in the tab, a new tab can't see it,
+# closing the tab with work not saved to a file asks first (moving between Risk Studio pages doesn't), and turning it
+# off moves the work back.
 DOCS = ['bowtie-studio.v1', 'decision-trees.v1', 'tabletop.v1']
 STATE = "() => { const o = {local:{}, session:{}}; for (const [n, st] of [['local', localStorage], ['session', sessionStorage]]) for (let i = 0; i < st.length; i++) o[n][st.key(i)] = st.getItem(st.key(i)); return o; }"
 
@@ -12,15 +14,53 @@ async def menu_toggle(pg, confirm=True):
     await pg.click('#mFoot [data-wsb="%d"]' % (1 if confirm else 0)); await pg.wait_for_timeout(200)
 
 async def main():
+    default_storage()
     async with async_playwright() as p:
-        b = await p.chromium.launch(**CHROME)
+        b = await p.chromium.launch(**CHROME); errs = []
+        # A fresh browser: on by default, and the work never touches localStorage.
         ctx = await b.new_context(viewport={'width':1300, 'height':900}); await ctx.add_init_script(NO_FS_API)
-        pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(APP_URL); await pg.wait_for_timeout(300)
-        # Off by default: the bowtie is kept in localStorage, as before.
+        assert await pg.evaluate("RS.tabOnly()") and await pg.evaluate("localStorage.getItem('riskstudio.storage')") == 'tab'
+        assert await pg.evaluate("document.getElementById('modal').hidden"), 'nothing to ask in a fresh browser'
+        await pg.evaluate("() => mutate(() => { D.title = 'Fresh default'; })")
+        st = await pg.evaluate(STATE)
+        assert 'Fresh default' in st['session'].get('bowtie-studio.v1', '') and 'bowtie-studio.v1' not in st['local'], st
+        await ctx.close()
+        # A browser that holds work from before: nothing moves until the person says so, asked once per tab.
+        OLD = "try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (!localStorage.getItem('bowtie-studio.v1')) localStorage.setItem('bowtie-studio.v1', JSON.stringify({title:'Old work', threats:[], consequences:[]})); } } catch (e) {}"
+        for choice, want_tab in (('Ask me later', None), ("Keep using the browser's storage", False), ('Move it into this tab', True)):
+            ctx = await b.new_context(viewport={'width':1300, 'height':900}); await ctx.add_init_script(NO_FS_API); await ctx.add_init_script(OLD)
+            pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.goto(APP_URL); await pg.wait_for_timeout(400)
+            assert await pg.text_content('#mTitle') == 'Keep your work in this tab only?', 'asks about the work from before'
+            assert not await pg.evaluate("RS.tabOnly()") and await pg.evaluate("localStorage.getItem('riskstudio.storage')") is None
+            await pg.click('#mFoot button:has-text("%s")' % choice); await pg.wait_for_timeout(200)
+            st = await pg.evaluate(STATE)
+            # a new tab opens blank, so the old bowtie waits under riskstudio.last.bowtie for File > Restore last session
+            old_in = lambda area: any('Old work' in v for v in st[area].values())
+            print(choice, '->', st['local'].get('riskstudio.storage'), 'old work in local', old_in('local'), 'in session', old_in('session'))
+            if want_tab is None:
+                assert 'riskstudio.storage' not in st['local'] and old_in('local') and not old_in('session')
+                await pg.reload(); await pg.wait_for_timeout(300)
+                assert await pg.evaluate("document.getElementById('modal').hidden"), 'asked once per tab'
+                p2 = await ctx.new_page(); await p2.goto(APP_URL); await p2.wait_for_timeout(300)
+                assert await p2.text_content('#mTitle') == 'Keep your work in this tab only?', 'a new tab asks again'
+            elif want_tab:
+                assert st['local'].get('riskstudio.storage') == 'tab' and old_in('session') and not old_in('local')
+                await pg.reload(); await pg.wait_for_timeout(300); await pg.click('#bFile'); await pg.click('#bRestoreLast'); await pg.wait_for_timeout(500)
+                assert await pg.evaluate("D.title") == 'Old work', 'Restore last session brings it back in this tab'
+            else:
+                assert st['local'].get('riskstudio.storage') == 'browser' and old_in('local') and not old_in('session')
+            await ctx.close()
+        # The rest starts from browser storage chosen in File > Settings, as a person who said Keep would.
+        ctx = await b.new_context(viewport={'width':1300, 'height':900}); await ctx.add_init_script(NO_FS_API)
+        await ctx.add_init_script("try { if (!localStorage.getItem('riskstudio.storage')) localStorage.setItem('riskstudio.storage', 'browser'); } catch (e) {}")
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(APP_URL); await pg.wait_for_timeout(300)
         await pg.evaluate("() => mutate(() => { D.title = 'Tab only test'; })")
         st = await pg.evaluate(STATE)
-        assert 'Tab only test' in st['local'].get('bowtie-studio.v1', ''), 'default should be localStorage'
+        assert 'Tab only test' in st['local'].get('bowtie-studio.v1', ''), 'browser storage keeps it in localStorage'
         assert not await pg.evaluate("RS.tabOnly()")
         # Cancel leaves everything as it was.
         await menu_toggle(pg, confirm=False)
@@ -69,7 +109,7 @@ async def main():
         assert await pg.is_checked('#fTabOnly') or (await pg.evaluate("RS.tabOnly()"))
         await menu_toggle(pg)
         st = await pg.evaluate(STATE)
-        assert 'riskstudio.storage' not in st['local'] and 'Back to browser' in st['local'].get('bowtie-studio.v1', ''), st['local']
+        assert st['local'].get('riskstudio.storage') == 'browser' and 'Back to browser' in st['local'].get('bowtie-studio.v1', ''), st['local']
         assert 'bowtie-studio.v1' not in st['session']
         # Clear data keeps the switch as chosen.
         await pg.evaluate("RS.setTabOnly(true)")

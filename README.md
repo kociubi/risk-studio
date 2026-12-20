@@ -10,6 +10,8 @@ The tools share one look, one File menu and a switch at the top left of every pa
 | **Decision trees** | `decision-tree.html` | Decide which response measures to take during an incident, and in what order |
 | **Tabletop** | `tabletop.html` | Plan a tabletop exercise for a cyber incident or a business continuity event from a bowtie and decision trees |
 
+> **Use Chrome or Edge.** Risk Studio works best in Google Chrome or Microsoft Edge, and some features need them: saving straight back to the file you opened, Save As, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead. Your work is kept in the browser tab you are using (see **Keep work in this tab only** below), so in any browser, save to a file before you close the tab.
+
 ## Standalone or end to end
 
 Every page has a round mode button next to the page switch.
@@ -36,12 +38,12 @@ The exercises adapt to where the bowtie says systems are hosted (set in the guid
 ## Quick start
 
 1. Download or clone this repository.
-2. Open `index.html` in Chrome, Edge or Firefox.
+2. Open `index.html` in Chrome or Edge (recommended: other browsers, such as Firefox, work but can't save back to a file or auto-save).
 3. Every page opens blank. Pick a template from **File ▸ New from template…** or use the guided builder, then use the **Bowtie / Decision trees / Tabletop** switch at the top left to move between the pages.
    Each page shows one document at a time: New, a template and Open replace it, and ask first (Cancel, Save first or Replace) if it has changes that are not saved to a file.
 4. To keep all three pages on one scenario, click the mode button (Standalone) and turn on **End-to-end**, or pick **Start end-to-end →** on a template marked End-to-end set.
 
-Work autosaves in the browser. Use the disk button next to **File** (or Ctrl+S) to save to a file, and **File ▸ Save As…** (Ctrl+Shift+S) to save a new copy. `examples/` has sample screenshots and a sample presentation PDF. The key user journeys, with diagrams, are in [docs/USER-JOURNEYS.md](docs/USER-JOURNEYS.md).
+Work autosaves in the browser tab you are using, and is gone when you close the tab unless you saved it to a file. Use the disk button next to **File** (or Ctrl+S) to save to a file, and **File ▸ Save As…** (Ctrl+Shift+S) to save a new copy. `examples/` has sample screenshots and a sample presentation PDF. The key user journeys, with diagrams, are in [docs/USER-JOURNEYS.md](docs/USER-JOURNEYS.md).
 
 ## Bowtie
 
@@ -932,7 +934,7 @@ Each set links a bowtie to decision trees and a tabletop exercise (Risk Studio e
 - Autosave in the browser, undo and redo, and in-app Help (`?`) on every page
 - Every new browser tab opens blank. **File ▸ Restore last session** brings back the draft that tab's page held last time; **File ▸ Clear data from this browser…** removes everything Risk Studio keeps in the browser (saved files are not touched)
 - **File ▸ Settings…** on every page: the display options (what each box shows, the theme), auto-save, Keep work in this tab only and Clear data in one dialog
-- **File ▸ Keep work in this tab only** (off by default): Chrome and Edge give every page opened from disk one shared storage, which any other HTML file you open can read. With this on, your documents, scenarios, owners and custom apps stay in that browser tab, where other tabs and pages can't read them; the three pages still share them in the tab. Closing the tab ends them unless you saved a file, so the page asks first when there are unsaved changes
+- **File ▸ Keep work in this tab only** (on by default): Chrome and Edge give every page opened from disk one shared storage, which any other HTML file you open can read. Risk Studio therefore keeps your documents, scenarios, owners and custom apps in the browser tab you are using, where other tabs and pages can't read them; the three pages still share them in that tab. **Closing the tab ends them unless you saved a file** (Scenario ▾ ▸ Save scenario file… for scenarios), and the page asks first when there are unsaved changes. A new tab starts empty. A browser that already holds work from an earlier version asks once whether to move it into the tab. Turn it off in File ▸ Settings… to keep work in the browser's storage as before
 
 ## AI edition (Claude app)
 

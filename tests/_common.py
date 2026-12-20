@@ -43,3 +43,34 @@ NO_FS_API = "window.showSaveFilePicker = undefined; window.showOpenFilePicker = 
 # The pages open blank when nothing is saved. Tests that expect the samples (the ransomware bowtie and tree, the MDMS
 # exercise) add this init script, which sets localStorage riskstudio.start = 'sample' unless the test set it already.
 SAMPLE = "try { if (!localStorage.getItem('riskstudio.start')) localStorage.setItem('riskstudio.start', 'sample'); } catch (e) {}"
+
+# The pages keep work in the browser tab by default (tab-only storage, sessionStorage). Most tests read and write the
+# documents in localStorage directly, so every browser context these tests open starts with browser storage chosen
+# (riskstudio.storage = 'browser'), unless the test calls default_storage() first; the tab-only tests do.
+BROWSER_STORAGE = "try { if (!localStorage.getItem('riskstudio.storage')) localStorage.setItem('riskstudio.storage', 'browser'); } catch (e) {}"
+_browser_storage = [True]
+def default_storage():
+    """Contexts opened after this keep the pages' own default (tab-only storage on)."""
+    _browser_storage[0] = False
+from playwright.async_api import Browser as _Browser
+_new_context, _new_page = _Browser.new_context, _Browser.new_page
+async def _ctx(self, *a, **k):
+    c = await _new_context(self, *a, **k)
+    if _browser_storage[0]: await c.add_init_script(BROWSER_STORAGE)
+    return c
+async def _page(self, *a, **k):
+    pg = await _new_page(self, *a, **k)
+    if _browser_storage[0]: await pg.add_init_script(BROWSER_STORAGE)
+    return pg
+_Browser.new_context, _Browser.new_page = _ctx, _page
+from playwright.sync_api import Browser as _SyncBrowser
+_s_new_context, _s_new_page = _SyncBrowser.new_context, _SyncBrowser.new_page
+def _s_ctx(self, *a, **k):
+    c = _s_new_context(self, *a, **k)
+    if _browser_storage[0]: c.add_init_script(BROWSER_STORAGE)
+    return c
+def _s_page(self, *a, **k):
+    pg = _s_new_page(self, *a, **k)
+    if _browser_storage[0]: pg.add_init_script(BROWSER_STORAGE)
+    return pg
+_SyncBrowser.new_context, _SyncBrowser.new_page = _s_ctx, _s_page
