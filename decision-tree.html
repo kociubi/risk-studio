@@ -497,13 +497,31 @@ const RS = (() => {
   // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
   const STORE_KEY = 'riskstudio.storage';
   const LOCAL_ONLY = /^(riskstudio\.(storage|start)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
+  // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
+  // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
+  // that in sessionStorage, and a page that then finds localStorage completely empty reloads itself (at most 3 times; after
+  // that the storage really is empty, for example cleared from another tab, and the page opens as it is).
+  const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry';
+  const seen = () => { try { sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
+  const reloading = (() => {
+    try {
+      if (localStorage.length > 0) { sessionStorage.removeItem(RETRY); seen(); return false; }
+      if (sessionStorage.getItem(SEEN) !== '1') return false;
+      const n = +sessionStorage.getItem(RETRY) || 0;
+      if (n >= 3) { sessionStorage.removeItem(RETRY); sessionStorage.removeItem(SEEN); return false; }
+      sessionStorage.setItem(RETRY, String(n + 1));
+      location.reload();
+      return true;
+    } catch(e) { return false; }
+  })();
   const tabOnly = () => { try { return localStorage.getItem(STORE_KEY) === 'tab'; } catch(e) { return false; } };
   const area = k => tabOnly() && !LOCAL_ONLY.test(String(k)) ? sessionStorage : localStorage;
   const get = k => { try { return area(k).getItem(k); } catch(e) { return null; } };
-  const put = (k, v) => { try { area(k).setItem(k, v); return true; } catch(e) { return false; } };
-  const del = k => { try { area(k).removeItem(k); } catch(e) {} };
+  const put = (k, v) => { if (reloading) return true; try { const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); return true; } catch(e) { return false; } };
+  const del = k => { if (reloading) return; try { area(k).removeItem(k); } catch(e) {} };
   // The pages use this in place of localStorage, so every read and write goes to the right place.
-  const store = {getItem:get, setItem:(k, v) => { area(k).setItem(k, v); }, removeItem:del};
+  const store = {getItem:get, setItem:(k, v) => { if (reloading) return; const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); }, removeItem:del};
   const txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -840,7 +858,7 @@ const RS = (() => {
   }
   // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
   // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
-  const SESSION_ONLY = [TAB_KEY, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
   function setTabOnly(on){
     on = !!on; if (on === tabOnly()) return true;
     const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
@@ -881,7 +899,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
