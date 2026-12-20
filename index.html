@@ -364,6 +364,10 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
 
 #wsbar.wsflash{animation:wsflash 2.4s ease-out}
 @keyframes wsflash{0%,40%{box-shadow:inset 0 0 0 3px #a855f7;background:#ede4ff}100%{box-shadow:none}}
+/* File ▸ Settings… */
+#mBody .sethead{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted, #667)}
+#mBody .sethead:first-child{margin-top:0}
+#mBody .setgrp .hint{margin:-4px 0 8px 26px}
 /*RS-CSS-END*/
 #ctxmenu,.ctxsub{position:fixed;z-index:70;min-width:200px;max-height:80vh;overflow:auto;background:#fff;color:#1b2333;border:1px solid #d9dde5;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;font-size:13px}
 #ctxmenu[hidden]{display:none}
@@ -401,6 +405,7 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
       <div class="fsep edit-only"></div>
       <button id="bAI" class="edit-only" role="menuitem" title="Write a prompt for Copilot, ChatGPT, Gemini or Claude, then paste its answer back">Draft with AI…</button>
       <div class="fsep"></div>
+      <button id="bSettings" role="menuitem" title="Display options, saving and privacy in one place">Settings…</button>
       <label class="fcheck"><input type="checkbox" id="fAuto"> Auto-save every 5 minutes</label>
       <button id="bRestoreLast" role="menuitem" style="display:none" title="Bring back what this page held when you last used it in this browser">Restore last session</button>
       <div class="fsep"></div>
@@ -775,7 +780,9 @@ const RS = (() => {
 <ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. <b>File ▸ Keep work in this tab only</b> keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser.</li>
 <li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty.</li>
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file. The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
-<li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>`;
+<li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
+<h4>Settings</h4>
+<ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
   // instead (the ransomware bowtie and tree, the MDMS exercise): the tests use it, and so can a demo browser.
   const sample = () => get('riskstudio.start') === 'sample';
@@ -848,19 +855,48 @@ const RS = (() => {
     for (const k of moved) { try { from.removeItem(k); } catch(err) {} }
     return true;
   }
-  function chooseTabOnly(want){
+  function chooseTabOnly(want, after){
     const box = document.getElementById('fTabOnly');
     const done = () => { if (box) box.checked = tabOnly(); };
+    const then = () => { done(); if (after) after(); };
     if (!cfg.openModal) { setTabOnly(want); done(); return; }
     if (want) ask('Keep your work in this tab only?',
       `<p>Risk Studio will keep your diagrams, trees, exercises, scenarios, owners and custom apps in <b>this browser tab only</b>, instead of storage that every page opened from disk can read.</p>` +
       `<ul><li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in this tab.</li><li>Other tabs, and other pages you open, can't read it.</li><li><b>When you close the tab, your work is gone</b> unless you saved it to a file. The page asks first when there are changes that aren't saved to a file.</li></ul>` +
       `<p class="hint">What this browser holds now moves into this tab. Display settings stay as they are.</p>`,
-      [{label:'Cancel', go:done}, {label:'Keep in this tab only', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); done(); }}]);
+      [{label:'Cancel', go:then}, {label:'Keep in this tab only', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); then(); }}]);
     else ask('Keep your work in the browser again?',
       `<p>Your work in this tab moves back into the browser's storage, where it stays after you close the tab. Other pages opened from disk can read it there.</p>`,
-      [{label:'Cancel', go:done}, {label:'Keep in the browser', primary:true, go:() => { if (setTabOnly(false) && cfg.toast) cfg.toast('Your work is kept in the browser again'); done(); }}]);
+      [{label:'Cancel', go:then}, {label:'Keep in the browser', primary:true, go:() => { if (setTabOnly(false) && cfg.toast) cfg.toast('Your work is kept in the browser again'); then(); }}]);
     done();
+  }
+  // File ▸ Settings…: one dialog on every page. o.show is the page's own display options (form fields with data-bind;
+  // the Tabletop page has none) and o.onShow(el) applies a change to one of them. Saving and privacy mirror the File menu.
+  function openSettings(o){
+    o = o || {};
+    if (!cfg.openModal) return;
+    const auto = document.getElementById('fAuto'), clear = document.getElementById('bClearData');
+    cfg.openModal('Settings',
+      (o.show ? `<h4 class="sethead">Show</h4><div class="setgrp" id="setShow">${o.show}</div>` : '') +
+      `<h4 class="sethead">Saving and privacy</h4><div class="setgrp">` +
+      (auto ? `<label class="check"><input type="checkbox" id="setAuto"${auto.checked ? ' checked' : ''}${auto.disabled ? ' disabled' : ''}> Auto-save every 5 minutes to the open file</label>` +
+        `<div class="hint">${auto.disabled ? 'Auto-save needs Chrome or Edge, which can write to the file directly.' : 'Saves changes to the file you opened or saved.'}</div>` : '') +
+      `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
+      `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
+      (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
+      '<button class="primary" id="setDone">Done</button>');
+    const body = document.getElementById('mBody');
+    const show = document.getElementById('setShow');
+    if (show && o.onShow) { show.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.bind) o.onShow(ev.target); }); }
+    const sa = document.getElementById('setAuto');
+    if (sa && auto) sa.addEventListener('change', () => { auto.checked = sa.checked; auto.dispatchEvent(new Event('change', {bubbles:true})); });
+    const st = document.getElementById('setTab');
+    if (st) st.addEventListener('change', () => chooseTabOnly(st.checked, () => openSettings(o)));
+    const sc = document.getElementById('setClear');
+    if (sc && clear) sc.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); clear.click(); });
+    const done = document.getElementById('setDone');
+    if (done) done.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); });
+    if (body) body.scrollTop = 0;
   }
   // With tab-only storage, closing the tab loses work. Ask first when a document has changes not saved to a file, but not
   // when moving between the Risk Studio pages in this tab.
@@ -874,7 +910,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
@@ -3346,6 +3382,21 @@ function fText(label, target, key, val, multi){
     ? `<textarea data-target="${target}" data-bind="${key}" rows="3">${esc(val||'')}</textarea>`
     : `<input type="text" data-target="${target}" data-bind="${key}" value="${esc(val||'')}">`);
 }
+// The display options, shown in the panel's Show section and in File ▸ Settings.
+function showChecks(S){
+  let sh = '';
+  sh += fCheck('Barrier type', 'settings', 'showType', S.showType !== false);
+  sh += fCheck('Barrier owner', 'settings', 'showOwner', S.showOwner !== false);
+  sh += fCheck('Implementation status badges', 'settings', 'showStatus', S.showStatus);
+  sh += fCheck('Hosting on application tags', 'settings', 'showHosting', S.showHosting !== false);
+  sh += fCheck('Framework references (CIS / NIST / NERC)', 'settings', 'showRef', S.showRef);
+  sh += fCheck('Description summaries on boxes', 'settings', 'showDesc', S.showDesc);
+  sh += fCheck('Reference codes (T1.2, C3…)', 'settings', 'showCodes', S.showCodes);
+  sh += fCheck('Application tags & key', 'settings', 'showApps', S.showApps !== false);
+  sh += fCheck('Threat & consequence type icons', 'settings', 'showCats', S.showCats !== false);
+  sh += fCheck('Effectiveness legend', 'settings', 'legend', S.legend);
+  return sh;
+}
 function fSelect(label, target, key, val, options){
   return `<label class="f">${label}</label><select data-target="${target}" data-bind="${key}">` +
     options.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('') + `</select>`;
@@ -3493,17 +3544,7 @@ function diagramPanel(){
   let h = `<h2>Diagram</h2>`;
   h += fText('Title', 'diagram', 'title', D.title);
   h += fSelect('Theme', 'settings', 'theme', S.theme, Object.entries(THEMES).map(([k, t]) => [k, t.name]));
-  let sh = '';
-  sh += fCheck('Barrier type', 'settings', 'showType', S.showType !== false);
-  sh += fCheck('Barrier owner', 'settings', 'showOwner', S.showOwner !== false);
-  sh += fCheck('Implementation status badges', 'settings', 'showStatus', S.showStatus);
-  sh += fCheck('Hosting on application tags', 'settings', 'showHosting', S.showHosting !== false);
-  sh += fCheck('Framework references (CIS / NIST / NERC)', 'settings', 'showRef', S.showRef);
-  sh += fCheck('Description summaries on boxes', 'settings', 'showDesc', S.showDesc);
-  sh += fCheck('Reference codes (T1.2, C3…)', 'settings', 'showCodes', S.showCodes);
-  sh += fCheck('Application tags & key', 'settings', 'showApps', S.showApps !== false);
-  sh += fCheck('Threat & consequence type icons', 'settings', 'showCats', S.showCats !== false);
-  sh += fCheck('Effectiveness legend', 'settings', 'legend', S.legend);
+  let sh = showChecks(S);
   sh += `<div class="actions"><button data-act="filldesc" title="Write a description for every box that has none">Fill missing descriptions</button></div>`;
   h += sec('show', 'Show', sh);
   h += appsSection();
@@ -5245,6 +5286,8 @@ function makeFileLink(c){
 window.FILELINK = makeFileLink({label:'Bowtie diagram', autoKey:'bowtie-studio.autosave', dirtyKey:() => RS.key('bowtie') + '.unsaved', suggest:() => fileBase() + '.bowtie.json', upload:() => $('#file').click(), open:openText,
   serialize:() => { D.customApps = diagramCustomApps(D); return JSON.stringify(Object.assign({format:'bowtie-studio', version:1}, D), null, 2); }});
 $('#fAuto').addEventListener('change', e => FILELINK.setAuto(e.target.checked));
+$('#bSettings').onclick = () => RS.openSettings({show:fSelect('Theme', 'settings', 'theme', D.settings.theme, Object.entries(THEMES).map(([k, t]) => [k, t.name])) + showChecks(D.settings),
+  onShow:el => mutate(() => { D.settings[el.dataset.bind] = el.type === 'checkbox' ? el.checked : el.value; })});
 $('#bFileName').onclick = () => FILELINK.save();
 $('#bSaveAs').onclick = () => FILELINK.saveAs();
 $('#bFile').addEventListener('click', () => FILELINK.show());

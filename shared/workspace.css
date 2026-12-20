@@ -31,3 +31,7 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
 
 #wsbar.wsflash{animation:wsflash 2.4s ease-out}
 @keyframes wsflash{0%,40%{box-shadow:inset 0 0 0 3px #a855f7;background:#ede4ff}100%{box-shadow:none}}
+/* File ▸ Settings… */
+#mBody .sethead{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted, #667)}
+#mBody .sethead:first-child{margin-top:0}
+#mBody .setgrp .hint{margin:-4px 0 8px 26px}

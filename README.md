@@ -931,6 +931,7 @@ Each set links a bowtie to decision trees and a tabletop exercise (Risk Studio e
 - **Custom templates**: File ▸ Save as template, and a connected templates folder (see [custom-templates/README.md](custom-templates/README.md)) whose templates appear next to the built-in ones
 - Autosave in the browser, undo and redo, and in-app Help (`?`) on every page
 - Every new browser tab opens blank. **File ▸ Restore last session** brings back the draft that tab's page held last time; **File ▸ Clear data from this browser…** removes everything Risk Studio keeps in the browser (saved files are not touched)
+- **File ▸ Settings…** on every page: the display options (what each box shows, the theme), auto-save, Keep work in this tab only and Clear data in one dialog
 - **File ▸ Keep work in this tab only** (off by default): Chrome and Edge give every page opened from disk one shared storage, which any other HTML file you open can read. With this on, your documents, scenarios, owners and custom apps stay in that browser tab, where other tabs and pages can't read them; the three pages still share them in the tab. Closing the tab ends them unless you saved a file, so the page asks first when there are unsaved changes
 
 ## AI edition (Claude app)

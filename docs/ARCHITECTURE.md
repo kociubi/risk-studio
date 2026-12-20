@@ -59,7 +59,7 @@ Every page follows the same structure, top to bottom:
 
 1. `<meta http-equiv="Content-Security-Policy">` (see section 7)
 2. `<style>`: the whole stylesheet, with light, dark and print themes as CSS variables
-3. `<header>`: brand, the page switch (Bowtie / Decision trees / Tabletop), mode switch, View / Edit switch, File menu, toolbar
+3. `<header>`: brand, the page switch (Bowtie / Decision trees / Tabletop), mode switch, View / Edit switch, File menu (with **Settings…**, `RS.openSettings()`: the page passes its display options, the rest is shared), toolbar
 4. Main area (SVG canvas or table), side panel, dialogs
 5. One `<script>`: constants and libraries, then state, then rendering, then panel, then file handling, then startup
 
@@ -320,7 +320,7 @@ flowchart LR
   T1 --> OUT["tests/out/<br/>screenshots, exports<br/>(git-ignored)"]
 ```
 
-- The 63 test files cover layout, templates, the guided builder, hosting, filters, table mode, exports (SVG well-formedness, PNG, PDF, PowerPoint, Excel), save and autosave, the File menu, the decision tree page and its links, the tabletop planner (starter exercise, links, handoff, outputs), and the AI edition with a fake Claude runtime.
+- The 64 test files cover layout, templates, the guided builder, hosting, filters, table mode, exports (SVG well-formedness, PNG, PDF, PowerPoint, Excel), save and autosave, the File menu, the decision tree page and its links, the tabletop planner (starter exercise, links, handoff, outputs), and the AI edition with a fake Claude runtime.
 - End-to-end tests: `test_e2e_mode` (default standalone, adoption, new scenario versus replace, pages following the bowtie, switching, scenario files, back to standalone untouched, hosting additions, drafts, start links, shared code copies in step), `test_e2e_sets` (every set's template, trees and exercise exist and agree; building blocks complete; every set builds a full exercise whose objectives are all exercised and whose player outputs never carry the ground truth) and `test_e2e_security` (tampered scenario list and mode, hostile names, hostile scenario files).
 - Security tests put hostile strings in every field, open malicious files, tamper with localStorage and confirm that no script runs and the CSP blocks network requests.
 - Run everything with `python tests/run_all.py`, or name tests: `python tests/run_all.py dtree_link security_xss`. Set `CHROME_PATH` to use a specific Chromium. See [tests/README.md](../tests/README.md).
