@@ -158,7 +158,15 @@ Seven tests that had failed intermittently on `file://` pages, run five times ea
 
 The three open suggestions from section 9, and a new way to load untrusted input (settings files).
 
-The ESLint scan (section 1) has not been rerun for these changes yet.
+ESLint scan (section 1, same tools and versions; `npm audit`: **0 known vulnerabilities**), compared with `main` before these changes:
+
+| Page | Before | After | New findings, triaged |
+|---|---|---|---|
+| index.html | 343 | 360 | +17 detect-object-injection, all in the shared settings file and size limit code (`RS.tooLarge()`, `settingsData()`, `readSettings()`, `cleanDisplay()`, `takeDisplay()`). The keys come from constant tables written in the code (`MAX_OPEN`, `PREFS`, `DISPLAY`, the page names), and values read from a file are taken only after an own-property test (`has()`) and a check of the value itself. **No issue.** |
+| decision-tree.html | 107 | 126 | The same 17 in the shared code, plus 2 where the page applies display options from a file (`D.settings[k] = v`): the keys are those `cleanDisplay()` kept from its constant list, and a theme must be one of the page's own themes. **No issue.** |
+| tabletop.html | 111 | 128 | The same 17 in the shared code. **No issue.** |
+
+No new `no-unsanitized` finding: the settings question escapes the file name, and every other part of it is fixed text.
 
 | Change | Detail |
 |---|---|
