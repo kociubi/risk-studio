@@ -325,7 +325,12 @@ const RS = (() => {
 <h4>Scenarios</h4>
 <ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
-<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>`;
+<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>
+<h4>Keeping your work in this tab only</h4>
+<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. <b>File ▸ Keep work in this tab only</b> keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty.</li>
+<li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file. The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
+<li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
   // instead (the ransomware bowtie and tree, the MDMS exercise): the tests use it, and so can a demo browser.
   const sample = () => get('riskstudio.start') === 'sample';
