@@ -181,3 +181,18 @@ No new `no-unsanitized` finding: the settings question escapes the file name, an
 | test_settings_file | A file with `__proto__` and `constructor` keys, markup in every string, wrong types, oversize maps, unknown fields and fake `owners`, `customApps` and `localStorage` sections: **0 scripts executed**, no prototype pollution, only the one valid setting and the valid display options written, nothing else stored. Not-settings, other-version, empty and 1.1 MB files are refused with a message. **Pass.** |
 | Full suite | 65 of 65 with the security changes alone, and again with the settings files added (66 tests), over `http://127.0.0.1`. |
 
+## 11. Bowtie lists in settings files (2026-12-20)
+
+Settings files now also carry the Bowtie page's owners, custom applications and the guided builder's hosting choices, at the owner's request. These are lists the person keeps in the browser, not documents, but they can name teams and internal systems, so a settings file is now as private as those names: share it as you would a diagram file.
+
+| Design point | Detail |
+|---|---|
+| Checked twice | `cleanLists()` in the shared code limits shape and size (500 owners of up to 80 characters with control characters removed, 200 apps whose id must match `^x_[a-z0-9_-]{1,40}$`, code limited to letters, digits and `& / + . _ -` and up to 8 characters, color `#rrggbb`, and up to 100 hosting entries with lowercase key and value patterns). The Bowtie page applies the lists itself with its own `cleanOwner()`, `sanitizeApp()` and hosting whitelist (`SYS` and `HOSTING_OPTS`, own-property checks). |
+| No override of built-ins | Custom app ids must start with `x_`, and `registerApp()` never replaces a built-in application; a file that names a built-in id gets a new `x_` id for its app. |
+| Add or Replace | The person picks one in the load question. Owners and apps used in the bowtie open on the page come back as it loads, so Replace never leaves a diagram with a missing app. |
+| Storage | The lists wait in `bowtie-studio.pendingLists` until the Bowtie page opens; the key follows the tab-only setting like the lists themselves and is removed when read. |
+
+| Test | Result |
+|---|---|
+| test_settings_file | Save includes the three lists; Add merges with the default owners; Replace keeps only the file's lists; a file with markup in owner and app names, 700 owners, a built-in app id, `__proto__` ids and keys, an invalid color, and junk hosting values: **0 scripts executed** when the panel shows them, built-in HES unchanged, junk hosting dropped, no prototype pollution. **Pass.** |
+
