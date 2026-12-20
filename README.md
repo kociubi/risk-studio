@@ -933,7 +933,8 @@ Each set links a bowtie to decision trees and a tabletop exercise (Risk Studio e
 - **Custom templates**: File ▸ Save as template, and a connected templates folder (see [custom-templates/README.md](custom-templates/README.md)) whose templates appear next to the built-in ones
 - Autosave in the browser, undo and redo, and in-app Help (`?`) on every page
 - Every new browser tab opens blank. **File ▸ Restore last session** brings back the draft that tab's page held last time; **File ▸ Clear data from this browser…** removes everything Risk Studio keeps in the browser (saved files are not touched)
-- **File ▸ Settings…** on every page: the display options (what each box shows, the theme), auto-save, Keep work in this tab only and Clear data in one dialog
+- **File ▸ Settings…** on every page: the display options (what each box shows, the theme), auto-save, Keep work in this tab only and Clear data in one dialog. **Save settings to a file…** and **Load settings from a file…** carry your settings for all three pages (display options, auto-save, the view each page remembers, Keep work in this tab only) to another browser or computer in one `risk-studio.settings.json` file; it holds none of your work
+- Files up to 8 MB open on the Bowtie and Decision trees pages (scenario files too) and up to 20 MB on the Tabletop page; a larger file is refused with a message that gives its size
 - **File ▸ Keep work in this tab only** (on by default): Chrome and Edge give every page opened from disk one shared storage, which any other HTML file you open can read. Risk Studio therefore keeps your documents, scenarios, owners and custom apps in the browser tab you are using, where other tabs and pages can't read them; the three pages still share them in that tab. **Closing the tab ends them unless you saved a file** (Scenario ▾ ▸ Save scenario file… for scenarios), and the page asks first when there are unsaved changes. A new tab starts empty. A browser that already holds work from an earlier version asks once whether to move it into the tab. Turn it off in File ▸ Settings… to keep work in the browser's storage as before
 
 ## AI edition (Claude app)
@@ -946,7 +947,7 @@ Automated browser tests (Playwright) live in [`tests/`](tests/). Run them with `
 
 ## Security and dependencies
 
-The pages have no dependencies and no network access. See [SECURITY.md](SECURITY.md) for the latest scan and security test results and [DEPENDENCIES.md](DEPENDENCIES.md) for the development-only tools used to test them.
+The pages have no dependencies and no network access. Each page's Content Security Policy allows only that page's own script, named by its SHA-256 hash. After changing a page's `<script>` or anything in `shared/`, run `python tools/sync_shared.py`: it copies the shared code into the pages and rewrites each hash (`--check` only reports, and the tests fail when a hash is out of date; a page whose hash is stale does not run at all). See [SECURITY.md](SECURITY.md) for the latest scan and security test results and [DEPENDENCIES.md](DEPENDENCIES.md) for the development-only tools used to test them.
 
 ## Notes
 
