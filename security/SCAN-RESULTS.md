@@ -136,7 +136,7 @@ Also noted for completeness, present in earlier scans but not listed above: 2 `d
 
 ## 9. Storage review, tab-only storage and the empty-storage reload (2026-12-20)
 
-A manual review of browser storage and the rest of the pages' defenses, after which two changes were made. The automated Claude Security scan was not available in the session that did this, and the ESLint scan in section 1 was not rerun; `npm audit --package-lock-only` on `security/package-lock.json`: **0 known vulnerabilities** (ESLint 9.39.5 is on the maintained 9.x line; 10.17 is current).
+A manual review of browser storage and the rest of the pages' defenses, after which two changes were made. The automated Claude Security scan was not available in the session that did this. The ESLint scan (section 1, same tools and versions) was rerun on all three pages after the changes below: index.html 343, decision-tree.html 107, tabletop.html 111 findings, **the same findings as on `main` before the changes** (`main` already had 343 for index.html; section 8 counted 339 at the earlier commit `f7180f7`). `npm audit` on `security/package-lock.json`: **0 known vulnerabilities** (ESLint 9.39.5 is on the maintained 9.x line; 10.17 is current).
 
 Findings, most serious first:
 
