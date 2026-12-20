@@ -59,7 +59,7 @@ Every page follows the same structure, top to bottom:
 
 1. `<meta http-equiv="Content-Security-Policy">` (see section 7)
 2. `<style>`: the whole stylesheet, with light, dark and print themes as CSS variables
-3. `<header>`: brand, the page switch (Bowtie / Decision trees / Tabletop), mode switch, View / Edit switch, File menu, toolbar
+3. `<header>`: brand, the page switch (Bowtie / Decision trees / Tabletop), mode switch, View / Edit switch, File menu (with **Settings…**, `RS.openSettings()`: the page passes its display options, the rest is shared), toolbar
 4. Main area (SVG canvas or table), side panel, dialogs
 5. One `<script>`: constants and libraries, then state, then rendering, then panel, then file handling, then startup
 
@@ -183,7 +183,7 @@ A link shows one of three states: found in the linked bowtie, in the Bowtie libr
 
 The tabletop planner links the same way. **Use the bowtie / trees open in…** reads `bowtie-studio.v1` or `decision-trees.v1` and keeps a trimmed copy in the exercise; decision points keep their tree by the tree's stable `key`. **Open in Bowtie** writes the exercise's bowtie to `tabletop.handoff` and opens `index.html#open=tabletop`; the Bowtie page removes the handoff once read, runs it through `normalize()` and asks before it replaces a different bowtie. **Open tree ↗** (on each decision point) and **Open in Decision trees** do the same for trees: in standalone mode they open `decision-tree.html#open=tabletop&tree=KEY&node=ID&n=POS`, with the exercise's starter tree ids in the link (`tpl=`) or, for a linked file, the whole file (kept in the exercise as `trees.file`) in `tabletop.handoff.trees`. The tree page shows the tree if its open file already has it; otherwise it replaces the file, asking first if it has unsaved changes (`takeHandoff()`, `focusTree()`). `n` is the step's position in reading order, which still matches when starter trees are rebuilt with new node ids. In end-to-end mode the link alone is enough. A `#root=` link for a bowtie item with no tree offers the starter tree that starts from it (`offerStarter()`). The planner never writes to the other pages' storage or files.
 
-Pages wait about 120 ms after writing a hand-over or a mode change to storage before they navigate (`goTo()` in the planner, `go()` in `RS`): Chromium on `file://` pages was seen to drop a write made in the same instant the page navigated away.
+Pages wait about 120 ms after writing a hand-over or a mode change to storage before they navigate (`goTo()` in the planner, `go()` in `RS`): Chromium on `file://` pages was seen to drop a write made in the same instant the page navigated away. Chromium on `file://` pages also sometimes gives the page it navigates to an empty, separate localStorage (sessionStorage intact, the real storage untouched, one reload shows it again). `RS` therefore marks a tab that has seen Risk Studio's storage (`riskstudio.ls` in sessionStorage); a page that then finds localStorage completely empty reloads itself before anything reads or writes it (`RS.reloading`, at most three tries counted in `riskstudio.lsRetry`), and writes are skipped meanwhile.
 
 ### Standalone and end-to-end modes
 
@@ -244,6 +244,8 @@ In end-to-end mode the documents are stored under `riskstudio.ws.<id>.bowtie`, `
 
 **One document per page, nothing lost silently.** With nothing saved, every page opens blank (`loadInitial()`; `localStorage riskstudio.start = 'sample'` opens the samples instead, which the tests use). New, templates and starters, the builder and Open replace the page's document. Before they do, `RS.guard()` asks Cancel / Save first / Replace when the file link says the document has changes not saved to a file. That "unsaved" mark is kept under `<document key>.unsaved` (for example `bowtie-studio.v1.unsaved`), so it survives a reload, although the file link does not. On the tree page a starter tree starts a new file unless **Add the tree to the open file** is ticked (`useStarter()`).
 
+**Where storage goes (`RS.store`).** Every page reads and writes its storage through `RS.store` (`getItem`, `setItem`, `removeItem`) rather than `localStorage`. **Tab-only storage is on by default** (`localStorage riskstudio.storage` is `'tab'`; `'browser'` turns it off, and any other value counts as off). A browser with no Risk Studio work in localStorage gets `'tab'` on its first page load; one that already holds work from an earlier version keeps using localStorage until the person answers a one-time question per tab (`askToMove()`: Ask me later, Keep using the browser's storage, Move it into this tab). With it on, every Risk Studio key except display settings (`LOCAL_ONLY` in `shared/workspace.js`: panels, modes, sections, table options, the auto-save choice, the Help tab, the switch itself and `riskstudio.start`) goes to the tab's sessionStorage. `RS.setTabOnly()` moves the existing keys across when it is turned on or off; per-tab flags (`riskstudio.tab`, `riskstudio.ls`, `riskstudio.justOn`, `risk-studio.dlNote`) never move to localStorage. Chrome and Edge give all `file://` pages one localStorage, so this keeps documents away from other local HTML files; the three pages still share them in the tab, `storage` events no longer reach other tabs, and a `beforeunload` question protects documents marked unsaved when the tab closes (not when moving between the pages: `RS.markInternal()`). Imported templates in IndexedDB are not moved.
+
 Other things kept in localStorage: View or Edit mode, panel state, collapsed sections, table options, the owner list (`bowtie-studio.owners`), custom applications (`bowtie-studio.apps`) and the last hosting choices (`bowtie-studio.hosting`).
 
 ## 6. Exports
@@ -280,6 +282,7 @@ flowchart LR
 - **`normalize()`** rebuilds every document from scratch with known fields only. Ids and keys must match fixed patterns, settings and hosting values must be in their lists, and object lookups use own-property checks so a file cannot reach `__proto__`.
 - **Escaping**: user text is escaped before it goes into HTML or SVG; descriptions go through `md()`, which escapes first and allows only http and https links.
 - Templates and AI answers are plain data and take the same path as opening a file. No code is ever loaded.
+- **Browser storage** is not encrypted. localStorage is shared between every page opened from disk in Chrome and Edge, so by default (tab-only storage, section 5) documents are kept in the tab's sessionStorage instead. It is not encryption: it protects against other pages and tabs, not against someone at the unlocked computer or malware.
 - `security/run-scan.sh` runs ESLint with security rules over the page scripts; triage is in [security/SCAN-RESULTS.md](../security/SCAN-RESULTS.md).
 
 ## 8. AI edition build
@@ -317,7 +320,7 @@ flowchart LR
   T1 --> OUT["tests/out/<br/>screenshots, exports<br/>(git-ignored)"]
 ```
 
-- The 60 test files cover layout, templates, the guided builder, hosting, filters, table mode, exports (SVG well-formedness, PNG, PDF, PowerPoint, Excel), save and autosave, the File menu, the decision tree page and its links, the tabletop planner (starter exercise, links, handoff, outputs), and the AI edition with a fake Claude runtime.
+- The 64 test files cover layout, templates, the guided builder, hosting, filters, table mode, exports (SVG well-formedness, PNG, PDF, PowerPoint, Excel), save and autosave, the File menu, the decision tree page and its links, the tabletop planner (starter exercise, links, handoff, outputs), and the AI edition with a fake Claude runtime.
 - End-to-end tests: `test_e2e_mode` (default standalone, adoption, new scenario versus replace, pages following the bowtie, switching, scenario files, back to standalone untouched, hosting additions, drafts, start links, shared code copies in step), `test_e2e_sets` (every set's template, trees and exercise exist and agree; building blocks complete; every set builds a full exercise whose objectives are all exercised and whose player outputs never carry the ground truth) and `test_e2e_security` (tampered scenario list and mode, hostile names, hostile scenario files).
 - Security tests put hostile strings in every field, open malicious files, tamper with localStorage and confirm that no script runs and the CSP blocks network requests.
 - Run everything with `python tests/run_all.py`, or name tests: `python tests/run_all.py dtree_link security_xss`. Set `CHROME_PATH` to use a specific Chromium. See [tests/README.md](../tests/README.md).

@@ -364,6 +364,10 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
 
 #wsbar.wsflash{animation:wsflash 2.4s ease-out}
 @keyframes wsflash{0%,40%{box-shadow:inset 0 0 0 3px #a855f7;background:#ede4ff}100%{box-shadow:none}}
+/* File ▸ Settings… */
+#mBody .sethead{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted, #667)}
+#mBody .sethead:first-child{margin-top:0}
+#mBody .setgrp .hint{margin:-4px 0 8px 26px}
 /*RS-CSS-END*/
 #ctxmenu,.ctxsub{position:fixed;z-index:70;min-width:200px;max-height:80vh;overflow:auto;background:#fff;color:#1b2333;border:1px solid #d9dde5;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;font-size:13px}
 #ctxmenu[hidden]{display:none}
@@ -401,9 +405,11 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
       <div class="fsep edit-only"></div>
       <button id="bAI" class="edit-only" role="menuitem" title="Write a prompt for Copilot, ChatGPT, Gemini or Claude, then paste its answer back">Draft with AI…</button>
       <div class="fsep"></div>
+      <button id="bSettings" role="menuitem" title="Display options, saving and privacy in one place">Settings…</button>
       <label class="fcheck"><input type="checkbox" id="fAuto"> Auto-save every 5 minutes</label>
       <button id="bRestoreLast" role="menuitem" style="display:none" title="Bring back what this page held when you last used it in this browser">Restore last session</button>
       <div class="fsep"></div>
+      <label class="fcheck" title="Keep your work in this browser tab only, where other tabs and pages can't read it. It is gone when the tab closes unless you save it to a file."><input type="checkbox" id="fTabOnly"> Keep work in this tab only</label>
       <button id="bClearData" role="menuitem" title="Remove everything Risk Studio keeps in this browser (saved files are not touched)">Clear data from this browser…</button>
     </div></div>
   <button id="bFileName" class="fname" title="Save (Ctrl+S)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 2.5h8.5l2.5 2.5v8.5h-11z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 2.5v3.5h5v-3.5M4.8 13.5v-4h6.4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
@@ -458,9 +464,53 @@ const RS = (() => {
   const NAMES = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
   const WS_RE = /^w[a-z0-9]{4,30}$/, SEED_RE = /^[a-z][a-z0-9_]{0,59}$/;
   const MAX_WS = 30, MAX_FILE = 8e6;
-  const get = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } };
-  const del = k => { try { localStorage.removeItem(k); } catch(e) {} };
+  // Tab-only storage (File ▸ Keep work in this tab only, ON by default). Chrome and Edge give every page opened from disk
+  // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
+  // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
+  // and other pages can't read them, the three Risk Studio pages still share them in this tab, and they are gone when the
+  // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
+  // riskstudio.storage is 'tab' (on) or 'browser' (off); anything else counts as off. When it is missing, a browser with
+  // no Risk Studio work in localStorage starts with it on; a browser that already holds work from before keeps using
+  // localStorage until the person answers once whether to move that work into the tab (askToMove(), in init()), so
+  // nothing they have is moved, or lost when the tab closes, without their say.
+  const STORE_KEY = 'riskstudio.storage', ASKED = 'riskstudio.storageAsked';
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
+  // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
+  // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
+  // that in sessionStorage and keeps a marker in localStorage (both riskstudio.ls); a page that then finds the marker missing
+  // reloads itself (at most 3 times; after that the storage really was emptied, for example from another tab, and the page
+  // opens as it is).
+  const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry';
+  const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
+  const reloading = (() => {
+    try {
+      if (localStorage.getItem(SEEN) === '1') { sessionStorage.removeItem(RETRY); sessionStorage.setItem(SEEN, '1'); return false; }
+      if (sessionStorage.getItem(SEEN) !== '1') { if (localStorage.length > 0) seen(); return false; }  // first page in this tab
+      const n = +sessionStorage.getItem(RETRY) || 0;
+      if (n >= 3) { sessionStorage.removeItem(RETRY); sessionStorage.removeItem(SEEN); return false; }
+      sessionStorage.setItem(RETRY, String(n + 1));
+      location.reload();
+      return true;
+    } catch(e) { return false; }
+  })();
+  const WORK_PREFIXES = ['bowtie-studio.', 'decision-trees.', 'tabletop.', 'riskstudio.', 'risk-studio.'];
+  const localWork = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && WORK_PREFIXES.some(p => k.startsWith(p)) && !LOCAL_ONLY.test(k)) return true; } } catch(e) {} return false; };
+  const pending = (() => {
+    if (reloading) return false;
+    try {
+      if (localStorage.getItem(STORE_KEY) != null) return false;
+      if (localWork()) return true;          // work from before: ask before moving it
+      localStorage.setItem(STORE_KEY, 'tab'); return false;   // nothing stored yet: on
+    } catch(e) { return false; }
+  })();
+  const tabOnly = () => { try { return localStorage.getItem(STORE_KEY) === 'tab'; } catch(e) { return false; } };
+  const area = k => tabOnly() && !LOCAL_ONLY.test(String(k)) ? sessionStorage : localStorage;
+  const get = k => { try { return area(k).getItem(k); } catch(e) { return null; } };
+  const put = (k, v) => { if (reloading) return true; try { const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); return true; } catch(e) { return false; } };
+  const del = k => { if (reloading) return; try { area(k).removeItem(k); } catch(e) {} };
+  // The pages use this in place of localStorage, so every read and write goes to the right place.
+  const store = {getItem:get, setItem:(k, v) => { if (reloading) return; const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); }, removeItem:del};
   const txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -524,7 +574,7 @@ const RS = (() => {
   const leave = () => { if (cfg.beforeLeave) try { cfg.beforeLeave(); } catch(err) {} };
   // Navigate a moment after the storage writes that come just before: a browser can drop a write made in the same instant
   // the page navigates away (seen in Chromium on file:// pages, where the next page then missed the new mode or scenario).
-  const go = url => { setTimeout(() => { location.href = url; }, 120); };
+  const go = url => { markInternal(); setTimeout(() => { location.href = url; }, 120); };
   const reload = (page) => { leave(); go(page ? PAGES[page] : location.pathname.split('/').pop() || PAGES[cfg.page]); };
   function switchTo(id){ const l = readList(); if (!l.list.some(x => x.id === id)) return; l.active = id; writeList(l); put(MODE_KEY, 'e2e'); reload(); }
   // Turn end-to-end mode on. The first time, the bowtie open in standalone mode becomes the first scenario; its trees and
@@ -651,7 +701,7 @@ const RS = (() => {
   }
   function onMenu(act){
     const w = active(); if (!w) return;
-    if (act === 'new') { if (cfg.page === 'bowtie' && cfg.newScenario) cfg.newScenario(); else { leave(); location.href = PAGES.bowtie + '#scenario=new'; } return; }
+    if (act === 'new') { if (cfg.page === 'bowtie' && cfg.newScenario) cfg.newScenario(); else { leave(); markInternal(); location.href = PAGES.bowtie + '#scenario=new'; } return; }
     if (act === 'rename') { ask('Rename scenario', `<label class="wslbl">Name<input type="text" id="wsNewName" maxlength="120" value="${e(w.name)}"></label>`, [{label:'Cancel'}, {label:'Rename', primary:true, go:() => {}}]);
       const inp = document.getElementById('wsNewName'), btn = document.querySelector('#mFoot [data-wsb="1"]');
       if (inp && btn) { inp.focus(); inp.select(); const go = () => { rename(w.id, inp.value); if (cfg.closeModal) cfg.closeModal(); renderBar(); }; btn.onclick = go; inp.onkeydown = ev => { if (ev.key === 'Enter') go(); }; }
@@ -680,10 +730,19 @@ const RS = (() => {
     }
     // Another tab changed the mode or the open scenario: follow it. Another page saved a document of this scenario: tell the page.
     window.addEventListener('storage', ev => {
-      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { location.reload(); return; }
+      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { markInternal(); location.reload(); return; }
       if (ev.key === LIST_KEY) { renderBar(); return; }
       const w = isOn() ? active() : null; if (!w || !ev.key) return;
       for (const k of KINDS) if (k !== cfg.page && ev.key === wsKey(w.id, k)) { renderBar(); if (cfg.onExternal) cfg.onExternal(k); }
+    });
+    // Tab-only storage: the File menu switch, and a question before the tab closes with work not saved to a file.
+    const tb = document.getElementById('fTabOnly');
+    if (tb) { tb.checked = tabOnly(); tb.addEventListener('change', () => chooseTabOnly(tb.checked)); }
+    askToMove();
+    document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href]'); if (a && Object.values(PAGES).includes((a.getAttribute('href') || '').split(/[?#]/)[0])) markInternal(); }, true);
+    window.addEventListener('beforeunload', ev => {
+      if (!tabOnly() || Date.now() - internal < 5000 || !unsavedAnywhere()) return;
+      ev.preventDefault(); ev.returnValue = '';
     });
     // Coming back with the browser's Back button can show a cached page: bring it up to date.
     window.addEventListener('pageshow', ev => { if (ev.persisted) { renderBar(); if (isOn() && cfg.onExternal) KINDS.filter(k => k !== cfg.page).forEach(k => cfg.onExternal(k)); } });
@@ -731,7 +790,16 @@ const RS = (() => {
 <h4>Scenarios</h4>
 <ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
-<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>`;
+<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>
+<h4>Which browser</h4>
+<ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
+<h4>Keeping your work in this tab only</h4>
+<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab.</li>
+<li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
+<li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
+<h4>Settings</h4>
+<ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
   // instead (the ransomware bowtie and tree, the MDMS exercise): the tests use it, and so can a demo browser.
   const sample = () => get('riskstudio.start') === 'sample';
@@ -754,13 +822,13 @@ const RS = (() => {
   const LAST = 'riskstudio.last.', TAB_KEY = 'riskstudio.tab';
   (function stashDrafts(){
     try { if (sessionStorage.getItem(TAB_KEY)) return; sessionStorage.setItem(TAB_KEY, '1'); } catch(err) { return; }
-    if (isOn() || sample()) return;
+    if (isOn() || sample() || tabOnly()) return;  // tab-only storage: a new tab starts empty anyway
     for (const kind of Object.keys(LEGACY)) { const v = get(LEGACY[kind]); if (v && v !== '{}') put(LAST + kind, v); del(LEGACY[kind]); del(LEGACY[kind] + '.unsaved'); }
   })();
   const hasLast = () => !isOn() && !!get(LAST + cfg.page);
   function restoreLast(){
     const v = get(LAST + cfg.page); if (!v) return;
-    if (put(LEGACY[cfg.page], v)) { del(LAST + cfg.page); location.reload(); } else if (cfg.toast) cfg.toast('Browser storage is full, so the last session could not be restored');
+    if (put(LEGACY[cfg.page], v)) { del(LAST + cfg.page); markInternal(); location.reload(); } else if (cfg.toast) cfg.toast('Browser storage is full, so the last session could not be restored');
   }
   // File ▸ Clear data from this browser…: removes everything Risk Studio keeps in this browser (all three pages share it):
   // the open documents and their unsaved marks, scenarios, settings, custom apps and owners, imported templates and the
@@ -768,16 +836,15 @@ const RS = (() => {
   // same address are not touched. Files you saved are not touched. o: {what, name, unsaved, save: async () => true when saved}.
   const OWN_PREFIXES = ['bowtie-studio.', 'decision-trees.', 'tabletop.', 'riskstudio.', 'risk-studio.'];
   const OWN_DBS = ['bowtie-studio-templates', 'decision-trees-templates', 'tabletop-templates', 'risk-studio-templates'];
+  const ownKeys = st => { const keys = []; try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && OWN_PREFIXES.some(p => k.startsWith(p))) keys.push(k); } } catch(err) {} return keys; };
   function clearAll(){
-    let keys = [];
-    try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(err) {}
-    keys.filter(k => k && OWN_PREFIXES.some(p => k.startsWith(p))).forEach(del);
+    for (const k of ownKeys(localStorage)) if (k !== STORE_KEY) { try { localStorage.removeItem(k); } catch(err) {} }  // the tab-only switch stays as chosen
     try { sessionStorage.clear(); } catch(err) {}
     OWN_DBS.forEach(n => { try { indexedDB.deleteDatabase(n); } catch(err) {} });
   }
   function clearData(o){
     o = o || {};
-    const done = () => { clearAll(); location.href = location.pathname + location.search; };
+    const done = () => { clearAll(); markInternal(); location.href = location.pathname + location.search; };
     if (!cfg.openModal) { done(); return; }
     const btns = [{label:'Cancel'}];
     if (o.unsaved) btns.push({label:'Save first', go:async () => { let ok = false; try { ok = await o.save(); } catch(err) {} if (ok) done(); else if (cfg.toast) cfg.toast('Not saved, so nothing was cleared'); }});
@@ -788,6 +855,84 @@ const RS = (() => {
       (o.unsaved ? `<p><b>${o.name ? e(o.name) : 'The open ' + e(o.what || 'document')} has changes that are not saved to a file</b>, and they will be lost.</p>` : '') +
       '<p class="hint">Files you saved or downloaded are not touched. Other sites and apps in this browser are not touched. The page reloads blank afterward.</p>', btns);
   }
+  // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
+  // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  function setTabOnly(on){
+    on = !!on; if (on === tabOnly()) { try { if (localStorage.getItem(STORE_KEY) == null) localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) {} return true; }
+    const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
+    for (const k of ownKeys(from)) {
+      if (LOCAL_ONLY.test(k) || SESSION_ONLY.includes(k)) continue;
+      let v = null; try { v = from.getItem(k); } catch(err) {}
+      if (v == null) continue;
+      try { to.setItem(k, v); moved.push(k); }
+      catch(err) { for (const m of moved) { try { to.removeItem(m); } catch(e2) {} } if (cfg.toast) cfg.toast('There is not enough room to move your work, so nothing was changed'); return false; }
+    }
+    try { localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) { return false; }
+    for (const k of moved) { try { from.removeItem(k); } catch(err) {} }
+    return true;
+  }
+  function chooseTabOnly(want, after){
+    const box = document.getElementById('fTabOnly');
+    const done = () => { if (box) box.checked = tabOnly(); };
+    const then = () => { done(); if (after) after(); };
+    if (!cfg.openModal) { setTabOnly(want); done(); return; }
+    if (want) ask('Keep your work in this tab only?',
+      `<p>Risk Studio will keep your diagrams, trees, exercises, scenarios, owners and custom apps in <b>this browser tab only</b>, instead of storage that every page opened from disk can read.</p>` +
+      `<ul><li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in this tab.</li><li>Other tabs, and other pages you open, can't read it.</li><li><b>When you close the tab, your work is gone</b> unless you saved it to a file. The page asks first when there are changes that aren't saved to a file.</li></ul>` +
+      `<p class="hint">What this browser holds now moves into this tab. Display settings stay as they are.</p>`,
+      [{label:'Cancel', go:then}, {label:'Keep in this tab only', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); then(); }}]);
+    else ask('Keep your work in the browser again?',
+      `<p>Your work in this tab moves back into the browser's storage, where it stays after you close the tab. Other pages opened from disk can read it there.</p>`,
+      [{label:'Cancel', go:then}, {label:'Keep in the browser', primary:true, go:() => { if (setTabOnly(false) && cfg.toast) cfg.toast('Your work is kept in the browser again'); then(); }}]);
+    done();
+  }
+  // File ▸ Settings…: one dialog on every page. o.show is the page's own display options (form fields with data-bind;
+  // the Tabletop page has none) and o.onShow(el) applies a change to one of them. Saving and privacy mirror the File menu.
+  function openSettings(o){
+    o = o || {};
+    if (!cfg.openModal) return;
+    const auto = document.getElementById('fAuto'), clear = document.getElementById('bClearData');
+    cfg.openModal('Settings',
+      (o.show ? `<h4 class="sethead">Show</h4><div class="setgrp" id="setShow">${o.show}</div>` : '') +
+      `<h4 class="sethead">Saving and privacy</h4><div class="setgrp">` +
+      (auto ? `<label class="check"><input type="checkbox" id="setAuto"${auto.checked ? ' checked' : ''}${auto.disabled ? ' disabled' : ''}> Auto-save every 5 minutes to the open file</label>` +
+        `<div class="hint">${auto.disabled ? 'Auto-save needs Chrome or Edge, which can write to the file directly.' : 'Saves changes to the file you opened or saved.'}</div>` : '') +
+      `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
+      `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
+      (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
+      '<button class="primary" id="setDone">Done</button>');
+    const body = document.getElementById('mBody');
+    const show = document.getElementById('setShow');
+    if (show && o.onShow) { show.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.bind) o.onShow(ev.target); }); }
+    const sa = document.getElementById('setAuto');
+    if (sa && auto) sa.addEventListener('change', () => { auto.checked = sa.checked; auto.dispatchEvent(new Event('change', {bubbles:true})); });
+    const st = document.getElementById('setTab');
+    if (st) st.addEventListener('change', () => chooseTabOnly(st.checked, () => openSettings(o)));
+    const sc = document.getElementById('setClear');
+    if (sc && clear) sc.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); clear.click(); });
+    const done = document.getElementById('setDone');
+    if (done) done.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); });
+    if (body) body.scrollTop = 0;
+  }
+  // A browser that already holds Risk Studio work from before tab-only storage became the default: ask once per tab
+  // whether to move that work into this tab, until the person decides. Ask me later keeps using the browser's storage.
+  function askToMove(){
+    if (!pending || !cfg.openModal || tabOnly()) return;
+    try { if (localStorage.getItem(STORE_KEY) != null || sessionStorage.getItem(ASKED)) return; sessionStorage.setItem(ASKED, '1'); } catch(err) { return; }
+    const box = document.getElementById('fTabOnly');
+    ask('Keep your work in this tab only?',
+      `<p>Risk Studio now keeps your work in <b>the browser tab you are using</b>, where other tabs, and other pages you open from disk, can't read it. This browser still holds work from before, in storage that those pages can read.</p>` +
+      `<ul><li><b>Move it into this tab</b>: it stays while this tab is open, and the pages still share it here. <b>When you close the tab, it is gone</b> unless you saved it to a file, so save your documents (and scenarios, with Scenario ▾ ▸ Save scenario file…) before you close it.</li>` +
+      `<li><b>Keep using the browser's storage</b>: nothing changes. You can switch any time in <b>File ▸ Settings…</b>.</li></ul>`,
+      [{label:'Ask me later'}, {label:"Keep using the browser's storage", go:() => { setTabOnly(false); if (box) box.checked = false; }},
+       {label:'Move it into this tab', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); if (box) box.checked = tabOnly(); }}]);
+  }
+  // With tab-only storage, closing the tab loses work. Ask first when a document has changes not saved to a file, but not
+  // when moving between the Risk Studio pages in this tab.
+  let internal = 0;
+  const markInternal = () => { internal = Date.now(); };
+  const unsavedAnywhere = () => KINDS.some(k => get(key(k) + '.unsaved') === '1');
   // The set a scenario's bowtie belongs to: the set with the same top event (this also covers scenarios adopted from
   // standalone mode, a bowtie replaced by another set's, and scenario files), else the set it was started from.
   function setOf(bowtie){
@@ -795,7 +940,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
@@ -1597,7 +1742,7 @@ const INTERFACES = [['apps','hes'],['nan','hes'],['backhaul','hes'],['hes','mdms
 const DATA_SYSTEMS = ['mdms','cis','edp','partner','apps'];
 
 function savedHosting(){
-  try { const s = JSON.parse(localStorage.getItem('bowtie-studio.hosting')); const m = s && safeMap(s, k => Object.prototype.hasOwnProperty.call(SYS, k), v => Object.prototype.hasOwnProperty.call(HOSTING_OPTS, v)); if (m) return Object.assign({}, DEFAULT_HOSTING, m); } catch(e) {}
+  try { const s = JSON.parse(RS.store.getItem('bowtie-studio.hosting')); const m = s && safeMap(s, k => Object.prototype.hasOwnProperty.call(SYS, k), v => Object.prototype.hasOwnProperty.call(HOSTING_OPTS, v)); if (m) return Object.assign({}, DEFAULT_HOSTING, m); } catch(e) {}
   return Object.assign({}, DEFAULT_HOSTING);
 }
 function currentHosting(){ return savedHosting(); }
@@ -2548,8 +2693,8 @@ function unregisterApp(id){
   APPS.forEach((a, i) => APP_ORDER[a.id] = i); delete APP_ORDER[id];
 }
 const customApps = () => APPS.filter(a => a.dom === 'custom');
-function saveCustomApps(){ try { localStorage.setItem(CUSTOM_APPS_KEY, JSON.stringify(customApps().map(({id, code, name, c}) => ({id, code, name, c})))); } catch(e) {} }
-function loadCustomApps(){ try { const l = JSON.parse(localStorage.getItem(CUSTOM_APPS_KEY)); if (Array.isArray(l)) l.slice(0, 200).map(sanitizeApp).forEach(registerApp); } catch(e) {} }
+function saveCustomApps(){ try { RS.store.setItem(CUSTOM_APPS_KEY, JSON.stringify(customApps().map(({id, code, name, c}) => ({id, code, name, c})))); } catch(e) {} }
+function loadCustomApps(){ try { const l = JSON.parse(RS.store.getItem(CUSTOM_APPS_KEY)); if (Array.isArray(l)) l.slice(0, 200).map(sanitizeApp).forEach(registerApp); } catch(e) {} }
 // The custom apps a diagram uses, to store alongside it.
 function diagramCustomApps(d){ return appsUsed(d).filter(id => APP[id].dom === 'custom').map(id => { const {code, name, c} = APP[id]; return {id, code, name, c}; }); }
 
@@ -2776,7 +2921,7 @@ const undoStack = [], redoStack = [];
 
 function loadInitial(){
   loadCustomApps();
-  try { const s = localStorage.getItem(RS.key('bowtie')); if (s) { const d = normalize(JSON.parse(s)); fillDescriptions(d); tagApps(d); mergeDiagramOwners(d); return d; } } catch(e) {}
+  try { const s = RS.store.getItem(RS.key('bowtie')); if (s) { const d = normalize(JSON.parse(s)); fillDescriptions(d); tagApps(d); mergeDiagramOwners(d); return d; } } catch(e) {}
   // Nothing saved in this browser: start blank (File ▸ New from template… for a standard bowtie). See RS.sample().
   return RS.sample() ? buildFromSpec(TEMPLATES[0]) : blankDiagram();
 }
@@ -3213,7 +3358,7 @@ function applyView(){
   $('#zoomLabel').textContent = Math.round(view.k * 100) + '%';
 }
 // Description editor with an Edit / Preview switch (remembered) instead of a live preview underneath.
-let mdTab = (() => { try { return localStorage.getItem('risk-studio.mdTab') === 'preview' ? 'preview' : 'edit'; } catch(e) { return 'edit'; } })();
+let mdTab = (() => { try { return RS.store.getItem('risk-studio.mdTab') === 'preview' ? 'preview' : 'edit'; } catch(e) { return 'edit'; } })();
 function mdEditor(target, val, rows){
   const pv = mdTab === 'preview';
   return `<div class="mdhead"><label class="f">Description (Markdown)</label><div class="seg mdseg"><button data-mdtab="edit"${pv ? '' : ' class="on"'}>Edit</button><button data-mdtab="preview"${pv ? ' class="on"' : ''}>Preview</button></div></div>` +
@@ -3223,7 +3368,7 @@ function mdEditor(target, val, rows){
 }
 function mdSetTab(t){
   mdTab = t === 'preview' ? 'preview' : 'edit';
-  try { localStorage.setItem('risk-studio.mdTab', mdTab); } catch(e) {}
+  try { RS.store.setItem('risk-studio.mdTab', mdTab); } catch(e) {}
   const ta = document.querySelector('#panel textarea.mdedit'), pv = $('#mdprev'), h = document.querySelector('#panel .mdhint');
   if (!ta || !pv) return;
   if (mdTab === 'preview') pv.innerHTML = md(ta.value) || '<span class="hint">No description yet.</span>';
@@ -3267,6 +3412,21 @@ function fText(label, target, key, val, multi){
     ? `<textarea data-target="${target}" data-bind="${key}" rows="3">${esc(val||'')}</textarea>`
     : `<input type="text" data-target="${target}" data-bind="${key}" value="${esc(val||'')}">`);
 }
+// The display options, shown in the panel's Show section and in File ▸ Settings.
+function showChecks(S){
+  let sh = '';
+  sh += fCheck('Barrier type', 'settings', 'showType', S.showType !== false);
+  sh += fCheck('Barrier owner', 'settings', 'showOwner', S.showOwner !== false);
+  sh += fCheck('Implementation status badges', 'settings', 'showStatus', S.showStatus);
+  sh += fCheck('Hosting on application tags', 'settings', 'showHosting', S.showHosting !== false);
+  sh += fCheck('Framework references (CIS / NIST / NERC)', 'settings', 'showRef', S.showRef);
+  sh += fCheck('Description summaries on boxes', 'settings', 'showDesc', S.showDesc);
+  sh += fCheck('Reference codes (T1.2, C3…)', 'settings', 'showCodes', S.showCodes);
+  sh += fCheck('Application tags & key', 'settings', 'showApps', S.showApps !== false);
+  sh += fCheck('Threat & consequence type icons', 'settings', 'showCats', S.showCats !== false);
+  sh += fCheck('Effectiveness legend', 'settings', 'legend', S.legend);
+  return sh;
+}
 function fSelect(label, target, key, val, options){
   return `<label class="f">${label}</label><select data-target="${target}" data-bind="${key}">` +
     options.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('') + `</select>`;
@@ -3300,10 +3460,10 @@ const DEFAULT_OWNERS = ['Utility', 'AMI operations', 'Meter services', 'Field op
 let OWNERS = null;
 const cleanOwner = v => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 function ownersList(){
-  if (!OWNERS) { try { const l = JSON.parse(localStorage.getItem(OWNERS_KEY)); OWNERS = Array.isArray(l) ? l.map(cleanOwner).filter(Boolean) : DEFAULT_OWNERS.slice(); } catch(e) { OWNERS = DEFAULT_OWNERS.slice(); } }
+  if (!OWNERS) { try { const l = JSON.parse(RS.store.getItem(OWNERS_KEY)); OWNERS = Array.isArray(l) ? l.map(cleanOwner).filter(Boolean) : DEFAULT_OWNERS.slice(); } catch(e) { OWNERS = DEFAULT_OWNERS.slice(); } }
   return OWNERS;
 }
-function saveOwners(){ try { localStorage.setItem(OWNERS_KEY, JSON.stringify(ownersList())); } catch(e) {} }
+function saveOwners(){ try { RS.store.setItem(OWNERS_KEY, JSON.stringify(ownersList())); } catch(e) {} }
 function addOwner(v){ v = cleanOwner(v); if (!v) return ''; const l = ownersList(); const hit = l.find(o => o.toLowerCase() === v.toLowerCase()); if (hit) return hit; l.push(v); l.sort((a, b) => a.localeCompare(b)); saveOwners(); return v; }
 function eachBarrier(d, fn){ for (const r of [...d.threats, ...d.consequences]) for (const b of r.barriers) { fn(b); for (const e of b.escalations) e.barriers.forEach(fn); } }
 function ownersInDiagram(d){ const s = new Set(); eachBarrier(d, b => { if (b.owner) s.add(b.owner); }); return [...s]; }
@@ -3397,7 +3557,7 @@ function renderPanel(){
 /* ---------- collapsible panel sections (open/closed state remembered in this browser) ---------- */
 const SECS_KEY = 'bowtie-studio.sections';
 const SEC_DEFAULTS = {show:true, myapps:false, owners:false, lib:true, libthreats:true, libcons:true};
-let SECS = (() => { try { const o = JSON.parse(localStorage.getItem(SECS_KEY)); return o && typeof o === 'object' ? o : {}; } catch(e) { return {}; } })();
+let SECS = (() => { try { const o = JSON.parse(RS.store.getItem(SECS_KEY)); return o && typeof o === 'object' ? o : {}; } catch(e) { return {}; } })();
 const secOpen = id => (id in SECS ? !!SECS[id] : SEC_DEFAULTS[id] !== false);
 function sec(id, title, body, extra = ''){
   return `<details class="sec" data-sec="${id}"${secOpen(id) ? ' open' : ''}><summary><h3>${title}</h3>${extra}</summary><div class="secbody">${body}</div></details>`;
@@ -3414,17 +3574,7 @@ function diagramPanel(){
   let h = `<h2>Diagram</h2>`;
   h += fText('Title', 'diagram', 'title', D.title);
   h += fSelect('Theme', 'settings', 'theme', S.theme, Object.entries(THEMES).map(([k, t]) => [k, t.name]));
-  let sh = '';
-  sh += fCheck('Barrier type', 'settings', 'showType', S.showType !== false);
-  sh += fCheck('Barrier owner', 'settings', 'showOwner', S.showOwner !== false);
-  sh += fCheck('Implementation status badges', 'settings', 'showStatus', S.showStatus);
-  sh += fCheck('Hosting on application tags', 'settings', 'showHosting', S.showHosting !== false);
-  sh += fCheck('Framework references (CIS / NIST / NERC)', 'settings', 'showRef', S.showRef);
-  sh += fCheck('Description summaries on boxes', 'settings', 'showDesc', S.showDesc);
-  sh += fCheck('Reference codes (T1.2, C3…)', 'settings', 'showCodes', S.showCodes);
-  sh += fCheck('Application tags & key', 'settings', 'showApps', S.showApps !== false);
-  sh += fCheck('Threat & consequence type icons', 'settings', 'showCats', S.showCats !== false);
-  sh += fCheck('Effectiveness legend', 'settings', 'legend', S.legend);
+  let sh = showChecks(S);
   sh += `<div class="actions"><button data-act="filldesc" title="Write a description for every box that has none">Fill missing descriptions</button></div>`;
   h += sec('show', 'Show', sh);
   h += appsSection();
@@ -3562,8 +3712,8 @@ function makeTemplateStore(c){
   });
   const remember = h => idb('readwrite', st => h ? st.put(h, 'dir') : st.delete('dir')).catch(() => {});
   const recall = () => idb('readonly', st => st.get('dir')).catch(() => null);
-  const local = () => { try { const a = JSON.parse(localStorage.getItem(c.localKey) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.text === 'string' && typeof x.file === 'string') : []; } catch (e) { return []; } };
-  const setLocal = a => { try { localStorage.setItem(c.localKey, JSON.stringify(a)); return true; } catch (e) { toast('Browser storage is full; connect a templates folder instead'); return false; } };
+  const local = () => { try { const a = JSON.parse(RS.store.getItem(c.localKey) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.text === 'string' && typeof x.file === 'string') : []; } catch (e) { return []; } };
+  const setLocal = a => { try { RS.store.setItem(c.localKey, JSON.stringify(a)); return true; } catch (e) { toast('Browser storage is full; connect a templates folder instead'); return false; } };
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   // file text -> template entry, or null when it is not a template of this page's kind
   function parse(txt, file, source){
@@ -3815,7 +3965,7 @@ function openBuilder(tplId){
     const sys = {}; for (const [id, r] of Object.entries(systems)) if (r) sys[id] = r;
     spec.systems = sys;
     spec.hosting = Object.fromEntries(Object.keys(systems).map(id => [id, host[id]]));
-    try { localStorage.setItem('bowtie-studio.hosting', JSON.stringify(Object.assign(savedHosting(), spec.hosting))); } catch(e) {}
+    try { RS.store.setItem('bowtie-studio.hosting', JSON.stringify(Object.assign(savedHosting(), spec.hosting))); } catch(e) {}
     loadDiagram(buildFromSpec(spec), spec.id || '');
     const n2 = D.threats.filter(t => t.gen).length;
     if (Object.keys(sys).length) toast(`Tailored to hosting of ${Object.keys(sys).length} systems` + (n2 ? ` · ${n2} hosting-driven threats` : ''));
@@ -3828,7 +3978,7 @@ function openBuilder(tplId){
 // type-checked and escaped, and only plain ids or library keys go into links.
 const DT_STORE = 'decision-trees.v1';
 function dtreeData(){
-  try { const d = JSON.parse(localStorage.getItem(RS.key('trees'))); return d && typeof d === 'object' && Array.isArray(d.trees) && Array.isArray(d.actions) ? d : null; } catch(e) { return null; }
+  try { const d = JSON.parse(RS.store.getItem(RS.key('trees'))); return d && typeof d === 'object' && Array.isArray(d.trees) && Array.isArray(d.actions) ? d : null; } catch(e) { return null; }
 }
 const dtStr = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '';
 function dtLinkHits(l, it){
@@ -3872,14 +4022,14 @@ function dtreeSection(f){
 // Internally mode is 'edit' or 'view' (diagram) or 'table'; `editing` says whether the table is editable.
 // Stored as edit, view, table or tview (table, read-only).
 let mode = 'edit', editing = true;
-(() => { let m; try { m = localStorage.getItem('bowtie-studio.mode'); } catch(e) {}
+(() => { let m; try { m = RS.store.getItem('bowtie-studio.mode'); } catch(e) {}
   if (m === 'tview') { mode = 'table'; editing = false; } else if (['edit', 'view', 'table'].includes(m)) { mode = m; editing = m !== 'view'; } })();
 function setMode(m){
   if (!['edit', 'view', 'table', 'tview', 'present'].includes(m)) m = 'edit';
   if (m === 'present') { openPresentation(); return; }
   const prevMode = mode;
   if (m === 'tview') { mode = 'table'; editing = false; } else { mode = m; editing = m !== 'view'; }
-  try { localStorage.setItem('bowtie-studio.mode', mode === 'table' && !editing ? 'tview' : mode); } catch(e) {}
+  try { RS.store.setItem('bowtie-studio.mode', mode === 'table' && !editing ? 'tview' : mode); } catch(e) {}
   syncModeBar();
   endInline(false); render(); renderPanel();
   // View <-> Edit keeps the zoom and position; coming from Table (or before the first fit) fits the diagram.
@@ -3897,7 +4047,7 @@ const setEditing = on => setMode(mode === 'table' ? (on ? 'table' : 'tview') : (
 function togglePanel(force){
   const c = force != null ? force : !document.body.classList.contains('collapsed');
   document.body.classList.toggle('collapsed', c);
-  try { localStorage.setItem('bowtie-studio.panel', c ? 'collapsed' : 'open'); } catch(e) {}
+  try { RS.store.setItem('bowtie-studio.panel', c ? 'collapsed' : 'open'); } catch(e) {}
   $('#bPanel').textContent = c ? '⟨ Panel' : 'Panel ⟩';
   requestAnimationFrame(applyView);
 }
@@ -4486,9 +4636,9 @@ const XLSX = (() => {
 
 /* ============================== table mode ============================== */
 // A grouped register: one row per leaf (barrier, or escalation barrier when escalations are shown). Parent cells span their children.
-let TBL = (() => { try { return Object.assign({side:'L', esc:true, xlDesc:false}, JSON.parse(localStorage.getItem('bowtie-studio.table') || '{}')); } catch(e) { return {side:'L', esc:true}; } })();
+let TBL = (() => { try { return Object.assign({side:'L', esc:true, xlDesc:false}, JSON.parse(RS.store.getItem('bowtie-studio.table') || '{}')); } catch(e) { return {side:'L', esc:true}; } })();
 if (TBL.side !== 'L' && TBL.side !== 'R') TBL.side = 'L';
-const saveTbl = () => { try { localStorage.setItem('bowtie-studio.table', JSON.stringify({side:TBL.side, esc:!!TBL.esc, xlDesc:!!TBL.xlDesc})); } catch(e) {} };
+const saveTbl = () => { try { RS.store.setItem('bowtie-studio.table', JSON.stringify({side:TBL.side, esc:!!TBL.esc, xlDesc:!!TBL.xlDesc})); } catch(e) {} };
 function tblCols(kind){
   const S = D.settings, c = [];
   if (S.showCodes) c.push('code');
@@ -4703,7 +4853,7 @@ const HELP = {
 <li><b>Right-click</b> a box (long press on a touch screen, or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected box) for a quick menu: implementation status, effectiveness, barrier type and owner on barriers; likelihood or severity and type on threats and consequences; add, move, duplicate, delete and edit text. Text, descriptions, references and applications stay in the side panel.</li>
 <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>\\</kbd> show or hide the panel · <kbd>?</kbd> this help</li></ul>
 <h4>Tips</h4>
-<ul><li>Your work is kept in this browser as you edit, but a new browser tab always opens blank (so a fresh download or another folder never shows old work). <b>File ▸ Restore last session</b> brings the last draft back. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched.</li>
+<ul><li>Use Chrome or Edge: other browsers can't save back to a file or auto-save. Your work is kept in this browser tab as you edit (<b>Keep work in this tab only</b>, on by default), so <b>save to a file before you close the tab</b>, and a new browser tab always opens blank. <b>File ▸ Restore last session</b> brings the last draft back. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched. To keep work in the browser's storage after the tab closes, turn off <b>Keep work in this tab only</b> in <b>File ▸ Settings…</b> (more in the <b>Standalone and end-to-end scenarios</b> Help tab).</li>
 <li>The <b>Show</b> section controls what appears on the boxes (and which columns appear in Table mode).</li>
 <li>Set where each application is hosted with its dropdown under <b>Applications</b> (shown when no box is selected). Options include the utility data center, the on-premise OT network, corporate or vendor cloud on Azure, AWS or Google Cloud, and SaaS. Vendor-operated apps get a dashed tag, cloud-hosted apps a cloud mark.</li>
 <li>On narrower screens the toolbar shortens its labels; hover a button for its full name.</li>
@@ -4855,7 +5005,7 @@ function onField(e){
   render(); persist();
 }
 panel.addEventListener('input', onField);
-panel.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('filters')) { render.fltOpen = d.open; return; } if (!d.dataset || !d.dataset.sec || libQuery.trim()) return; SECS[d.dataset.sec] = d.open; try { localStorage.setItem(SECS_KEY, JSON.stringify(SECS)); } catch(err) {} }, true);
+panel.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('filters')) { render.fltOpen = d.open; return; } if (!d.dataset || !d.dataset.sec || libQuery.trim()) return; SECS[d.dataset.sec] = d.open; try { RS.store.setItem(SECS_KEY, JSON.stringify(SECS)); } catch(err) {} }, true);
 panel.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ownerNew') { e.preventDefault(); doAct('add-owner'); } if (e.key === 'Enter' && e.target.classList.contains('ownerren')) e.target.blur(); });
 panel.addEventListener('change', e => {
   if (e.target.classList.contains('hostsel')) {
@@ -5032,7 +5182,7 @@ function exportPNG(){
 function openText(txt, fname){
   try {
     const raw = JSON.parse(txt);
-    if (RS.isBundle(raw)) { const msg = RS.importBundle(raw); if (msg) throw new Error(msg); location.href = 'index.html'; return false; }
+    if (RS.isBundle(raw)) { const msg = RS.importBundle(raw); if (msg) throw new Error(msg); RS.markInternal(); location.href = 'index.html'; return false; }
     const d = normalize(raw); fillDescriptions(d); tagApps(d); mergeDiagramOwners(d);
     if (RS.isOn() && topOf(D) !== topOf(d)) { e2eGate(d, '', () => { mutate(() => { D = d; sel = null; }); closeModal(); setTimeout(fit, 0); toast('Opened ' + fname); }); return false; }
     mutate(() => { D = d; sel = null; }); setTimeout(fit, 0); toast('Opened ' + fname); return true; }
@@ -5090,11 +5240,11 @@ $('#bPng').onclick = exportPNG;
 function makeFileLink(c){
   const can = () => typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
   let handle = null, name = '', dirty = false, saved = null, auto = false;
-  try { auto = localStorage.getItem(c.autoKey) === '1'; } catch(e) {}
+  try { auto = RS.store.getItem(c.autoKey) === '1'; } catch(e) {}
   // "Changed since the last save, open or new" is kept in the browser too, so it survives a reload (the file link does not).
   // RS.guard() reads it before New, a template or Open replaces the document.
-  const mark = v => { dirty = v; try { localStorage.setItem(c.dirtyKey(), v ? '1' : '0'); } catch(e) {} };
-  try { dirty = localStorage.getItem(c.dirtyKey()) === '1'; } catch(e) {}
+  const mark = v => { dirty = v; try { RS.store.setItem(c.dirtyKey(), v ? '1' : '0'); } catch(e) {} };
+  try { dirty = RS.store.getItem(c.dirtyKey()) === '1'; } catch(e) {}
   const types = [{description:c.label, accept:{'application/json':['.json']}}];
   const time = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   function show(){
@@ -5159,13 +5309,15 @@ function makeFileLink(c){
     opened(n){ handle = null; name = n; saved = null; mark(false); show(); },   // opened through the upload fallback
     changed(){ if (!dirty) { mark(true); if (name) show(); } },
     detach(){ handle = null; name = ''; saved = null; mark(false); show(); },  // new content: Save must not overwrite the old file
-    setAuto(on){ auto = !!on; try { localStorage.setItem(c.autoKey, auto ? '1' : '0'); } catch(e) {} show(); },
+    setAuto(on){ auto = !!on; try { RS.store.setItem(c.autoKey, auto ? '1' : '0'); } catch(e) {} show(); },
     get state(){ return {name, dirty, linked:!!handle, auto}; }
   };
 }
 window.FILELINK = makeFileLink({label:'Bowtie diagram', autoKey:'bowtie-studio.autosave', dirtyKey:() => RS.key('bowtie') + '.unsaved', suggest:() => fileBase() + '.bowtie.json', upload:() => $('#file').click(), open:openText,
   serialize:() => { D.customApps = diagramCustomApps(D); return JSON.stringify(Object.assign({format:'bowtie-studio', version:1}, D), null, 2); }});
 $('#fAuto').addEventListener('change', e => FILELINK.setAuto(e.target.checked));
+$('#bSettings').onclick = () => RS.openSettings({show:fSelect('Theme', 'settings', 'theme', D.settings.theme, Object.entries(THEMES).map(([k, t]) => [k, t.name])) + showChecks(D.settings),
+  onShow:el => mutate(() => { D.settings[el.dataset.bind] = el.type === 'checkbox' ? el.checked : el.value; })});
 $('#bFileName').onclick = () => FILELINK.save();
 $('#bSaveAs').onclick = () => FILELINK.saveAs();
 $('#bFile').addEventListener('click', () => FILELINK.show());
@@ -5179,7 +5331,7 @@ $('#bPanel').onclick = () => togglePanel();
 $('#bHelp').onclick = () => openHelp();
 initTable();
 syncModeBar();
-try { if (localStorage.getItem('bowtie-studio.panel') === 'collapsed') togglePanel(true); } catch(e) {}
+try { if (RS.store.getItem('bowtie-studio.panel') === 'collapsed') togglePanel(true); } catch(e) {}
 render(); renderPanel(); updateButtons();
 requestAnimationFrame(fit);
 window.__bowtie = { get data(){ return D; }, exportSVGString, select, doAct, setMode, togglePanel, openPresentation };
@@ -5249,7 +5401,7 @@ function takeHandoff(){
   const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (hp.get('open') !== 'tabletop') return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
-  let h = null; try { h = JSON.parse(localStorage.getItem('tabletop.handoff')); localStorage.removeItem('tabletop.handoff'); } catch(e) {}
+  let h = null; try { h = JSON.parse(RS.store.getItem('tabletop.handoff')); RS.store.removeItem('tabletop.handoff'); } catch(e) {}
   if (!h && hp.get('tpl')) h = {template:hp.get('tpl').slice(0, 80), label:(hp.get('label') || '').slice(0, 200)};
   if (!h || typeof h !== 'object' || Array.isArray(h)) return;
   let d = null;
@@ -5454,7 +5606,7 @@ function aiCopy(ta){
 }
 // cfg: title, storeKey, intro, fieldsHTML(st), readFields(st), prompt(st), apply(obj, st) -> toast text, buildLabel
 function openAIDraft(cfg){
-  let st = {}; try { st = JSON.parse(localStorage.getItem(cfg.storeKey) || '{}') || {}; } catch (e) {}
+  let st = {}; try { st = JSON.parse(RS.store.getItem(cfg.storeKey) || '{}') || {}; } catch (e) {}
   if (typeof st.desc !== 'string') st.desc = '';
   const body = `<div class="aidraft"><p class="hint">${cfg.intro}</p>
     <div class="aistep"><div class="aih"><span>1</span> Describe what you need</div>
@@ -5466,7 +5618,7 @@ function openAIDraft(cfg){
       <textarea id="aiReply" rows="6" placeholder="Paste the whole reply here. Text around the JSON is ignored."></textarea>
       <div id="aiErr" class="aierr" hidden></div></div></div>`;
   openModal(cfg.title, body, `<button class="primary" id="aiBuild">${esc(cfg.buildLabel)}</button>`);
-  const save = () => { st.desc = $('#aiDesc').value.slice(0, 4000); cfg.readFields(st); try { localStorage.setItem(cfg.storeKey, JSON.stringify(st)); } catch (e) {} };
+  const save = () => { st.desc = $('#aiDesc').value.slice(0, 4000); cfg.readFields(st); try { RS.store.setItem(cfg.storeKey, JSON.stringify(st)); } catch (e) {} };
   $('#aiMake').onclick = () => { save(); if (!st.desc.trim()) { toast('Describe the scenario first'); $('#aiDesc').focus(); return; } $('#aiPrompt').value = cfg.prompt(st); $('#aiStep2').hidden = false; $('#aiPrompt').scrollIntoView({block:'nearest'}); };
   $('#aiCopyBtn').onclick = () => aiCopy($('#aiPrompt'));
   $('#aiBuild').onclick = () => {

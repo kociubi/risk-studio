@@ -142,4 +142,4 @@ sequenceDiagram
   Pg->>Pg: standalone documents are where you left them
 ```
 
-Pages wait a moment before moving to another page after writing to browser storage. Without that, a browser can drop the write (seen in Chromium on `file://` pages), and the next page missed the new mode, scenario or hand-over.
+A page that opens onto a completely empty browser storage, in a tab that has already used Risk Studio, reloads itself before it shows or saves anything (at most three times). Chromium on `file://` pages sometimes gives the next page an empty, separate storage; the real storage is untouched and a reload shows it again, but without the reload the page opened blank and whatever was done on it was lost. Pages also wait a moment before moving to another page after writing to browser storage. Without that, a browser can drop the write (seen in Chromium on `file://` pages), and the next page missed the new mode, scenario or hand-over.

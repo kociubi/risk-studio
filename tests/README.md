@@ -11,6 +11,7 @@ python tests/run_all.py table_mode security_xss   # just these
 ```
 
 A test fails if it raises, exits non-zero, reports page errors, or (XSS test) any injected script runs.
+The pages keep work in the tab by default (tab-only storage); `_common.py` makes every browser context the tests open start with browser storage chosen (`riskstudio.storage = 'browser'`), because most tests read and write localStorage directly. `test_tab_only_storage` calls `default_storage()` to test the default itself.
 The pages open blank when nothing is saved. Tests that expect the samples (the ransomware bowtie and tree, the MDMS exercise) add `SAMPLE` from `_common.py` as an init script; it sets `localStorage riskstudio.start = 'sample'`.
 Screenshots, PDFs and exports go to `tests/out/` (git-ignored). Set `BOWTIE_APP` (or `DTREE_APP` for the decision tree page, `TABLETOP_APP` for the tabletop planner) to test another copy of the app.
 
@@ -24,6 +25,9 @@ Screenshots, PDFs and exports go to `tests/out/` (git-ignored). Set `BOWTIE_APP`
 | e2e_new_blank | A new blank scenario (File > New on the Bowtie page, or Scenario > New scenario > Blank from any page) starts with a blank bowtie, one empty tree and an empty tabletop; replacing a bowtie renames its scenario; the unedited sample ransomware scenario is dropped when a real one starts, an edited one is kept |
 | e2e_sets | The end-to-end sets (23, including the data platform ones): templates, trees and exercises exist and agree, building blocks complete, every set builds a full exercise with player outputs free of facilitator-only text |
 | e2e_security | Tampered scenario list and mode keys, hostile scenario names and scenario files; no script runs on any page |
+| tab_only_storage | Tab-only storage on all three pages: on in a fresh browser, a browser with older work asks once (Ask me later, Keep, Move) and moves nothing until answered, turning it on moves the work into the tab and keeps display settings, edits stay in the tab, the pages still share it in the tab, a new tab can't see it, closing the tab with unsaved changes asks (moving between pages doesn't), turning it off moves the work back, Clear data keeps the switch, a tampered switch is just off |
+| settings_dialog | File ▸ Settings… on all three pages: the page's display options (none on the Tabletop page) change the document at once and Undo takes them back, the panel agrees, auto-save mirrors the File menu, Keep work in this tab only asks and comes back to Settings, Clear data opens its own question |
+| nav_storage_recovery | A page that opens onto an empty browser storage (seen in Chromium on file:// pages) reloads itself and shows the work on all three pages, saves nothing meanwhile, and stops after three reloads when the storage really is empty; a fresh tab never reloads |
 | security_xss | Opens a diagram with 400+ hostile strings in every field and walks every mode; no script may run |
 | security_csp_and_bad_files | Content Security Policy blocks network access; malformed and malicious files are rejected or cleaned |
 | security_tampered_storage | Tampered browser storage (mode, table settings, sections) cannot inject or break the app |

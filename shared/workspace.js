@@ -15,9 +15,53 @@ const RS = (() => {
   const NAMES = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
   const WS_RE = /^w[a-z0-9]{4,30}$/, SEED_RE = /^[a-z][a-z0-9_]{0,59}$/;
   const MAX_WS = 30, MAX_FILE = 8e6;
-  const get = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } };
-  const del = k => { try { localStorage.removeItem(k); } catch(e) {} };
+  // Tab-only storage (File ▸ Keep work in this tab only, ON by default). Chrome and Edge give every page opened from disk
+  // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
+  // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
+  // and other pages can't read them, the three Risk Studio pages still share them in this tab, and they are gone when the
+  // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
+  // riskstudio.storage is 'tab' (on) or 'browser' (off); anything else counts as off. When it is missing, a browser with
+  // no Risk Studio work in localStorage starts with it on; a browser that already holds work from before keeps using
+  // localStorage until the person answers once whether to move that work into the tab (askToMove(), in init()), so
+  // nothing they have is moved, or lost when the tab closes, without their say.
+  const STORE_KEY = 'riskstudio.storage', ASKED = 'riskstudio.storageAsked';
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
+  // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
+  // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
+  // that in sessionStorage and keeps a marker in localStorage (both riskstudio.ls); a page that then finds the marker missing
+  // reloads itself (at most 3 times; after that the storage really was emptied, for example from another tab, and the page
+  // opens as it is).
+  const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry';
+  const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
+  const reloading = (() => {
+    try {
+      if (localStorage.getItem(SEEN) === '1') { sessionStorage.removeItem(RETRY); sessionStorage.setItem(SEEN, '1'); return false; }
+      if (sessionStorage.getItem(SEEN) !== '1') { if (localStorage.length > 0) seen(); return false; }  // first page in this tab
+      const n = +sessionStorage.getItem(RETRY) || 0;
+      if (n >= 3) { sessionStorage.removeItem(RETRY); sessionStorage.removeItem(SEEN); return false; }
+      sessionStorage.setItem(RETRY, String(n + 1));
+      location.reload();
+      return true;
+    } catch(e) { return false; }
+  })();
+  const WORK_PREFIXES = ['bowtie-studio.', 'decision-trees.', 'tabletop.', 'riskstudio.', 'risk-studio.'];
+  const localWork = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && WORK_PREFIXES.some(p => k.startsWith(p)) && !LOCAL_ONLY.test(k)) return true; } } catch(e) {} return false; };
+  const pending = (() => {
+    if (reloading) return false;
+    try {
+      if (localStorage.getItem(STORE_KEY) != null) return false;
+      if (localWork()) return true;          // work from before: ask before moving it
+      localStorage.setItem(STORE_KEY, 'tab'); return false;   // nothing stored yet: on
+    } catch(e) { return false; }
+  })();
+  const tabOnly = () => { try { return localStorage.getItem(STORE_KEY) === 'tab'; } catch(e) { return false; } };
+  const area = k => tabOnly() && !LOCAL_ONLY.test(String(k)) ? sessionStorage : localStorage;
+  const get = k => { try { return area(k).getItem(k); } catch(e) { return null; } };
+  const put = (k, v) => { if (reloading) return true; try { const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); return true; } catch(e) { return false; } };
+  const del = k => { if (reloading) return; try { area(k).removeItem(k); } catch(e) {} };
+  // The pages use this in place of localStorage, so every read and write goes to the right place.
+  const store = {getItem:get, setItem:(k, v) => { if (reloading) return; const st = area(k); st.setItem(k, v); if (st === localStorage) seen(); }, removeItem:del};
   const txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,7 +125,7 @@ const RS = (() => {
   const leave = () => { if (cfg.beforeLeave) try { cfg.beforeLeave(); } catch(err) {} };
   // Navigate a moment after the storage writes that come just before: a browser can drop a write made in the same instant
   // the page navigates away (seen in Chromium on file:// pages, where the next page then missed the new mode or scenario).
-  const go = url => { setTimeout(() => { location.href = url; }, 120); };
+  const go = url => { markInternal(); setTimeout(() => { location.href = url; }, 120); };
   const reload = (page) => { leave(); go(page ? PAGES[page] : location.pathname.split('/').pop() || PAGES[cfg.page]); };
   function switchTo(id){ const l = readList(); if (!l.list.some(x => x.id === id)) return; l.active = id; writeList(l); put(MODE_KEY, 'e2e'); reload(); }
   // Turn end-to-end mode on. The first time, the bowtie open in standalone mode becomes the first scenario; its trees and
@@ -208,7 +252,7 @@ const RS = (() => {
   }
   function onMenu(act){
     const w = active(); if (!w) return;
-    if (act === 'new') { if (cfg.page === 'bowtie' && cfg.newScenario) cfg.newScenario(); else { leave(); location.href = PAGES.bowtie + '#scenario=new'; } return; }
+    if (act === 'new') { if (cfg.page === 'bowtie' && cfg.newScenario) cfg.newScenario(); else { leave(); markInternal(); location.href = PAGES.bowtie + '#scenario=new'; } return; }
     if (act === 'rename') { ask('Rename scenario', `<label class="wslbl">Name<input type="text" id="wsNewName" maxlength="120" value="${e(w.name)}"></label>`, [{label:'Cancel'}, {label:'Rename', primary:true, go:() => {}}]);
       const inp = document.getElementById('wsNewName'), btn = document.querySelector('#mFoot [data-wsb="1"]');
       if (inp && btn) { inp.focus(); inp.select(); const go = () => { rename(w.id, inp.value); if (cfg.closeModal) cfg.closeModal(); renderBar(); }; btn.onclick = go; inp.onkeydown = ev => { if (ev.key === 'Enter') go(); }; }
@@ -237,10 +281,19 @@ const RS = (() => {
     }
     // Another tab changed the mode or the open scenario: follow it. Another page saved a document of this scenario: tell the page.
     window.addEventListener('storage', ev => {
-      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { location.reload(); return; }
+      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { markInternal(); location.reload(); return; }
       if (ev.key === LIST_KEY) { renderBar(); return; }
       const w = isOn() ? active() : null; if (!w || !ev.key) return;
       for (const k of KINDS) if (k !== cfg.page && ev.key === wsKey(w.id, k)) { renderBar(); if (cfg.onExternal) cfg.onExternal(k); }
+    });
+    // Tab-only storage: the File menu switch, and a question before the tab closes with work not saved to a file.
+    const tb = document.getElementById('fTabOnly');
+    if (tb) { tb.checked = tabOnly(); tb.addEventListener('change', () => chooseTabOnly(tb.checked)); }
+    askToMove();
+    document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href]'); if (a && Object.values(PAGES).includes((a.getAttribute('href') || '').split(/[?#]/)[0])) markInternal(); }, true);
+    window.addEventListener('beforeunload', ev => {
+      if (!tabOnly() || Date.now() - internal < 5000 || !unsavedAnywhere()) return;
+      ev.preventDefault(); ev.returnValue = '';
     });
     // Coming back with the browser's Back button can show a cached page: bring it up to date.
     window.addEventListener('pageshow', ev => { if (ev.persisted) { renderBar(); if (isOn() && cfg.onExternal) KINDS.filter(k => k !== cfg.page).forEach(k => cfg.onExternal(k)); } });
@@ -288,7 +341,16 @@ const RS = (() => {
 <h4>Scenarios</h4>
 <ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
-<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>`;
+<li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>
+<h4>Which browser</h4>
+<ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
+<h4>Keeping your work in this tab only</h4>
+<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab.</li>
+<li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
+<li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
+<h4>Settings</h4>
+<ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
   // instead (the ransomware bowtie and tree, the MDMS exercise): the tests use it, and so can a demo browser.
   const sample = () => get('riskstudio.start') === 'sample';
@@ -311,13 +373,13 @@ const RS = (() => {
   const LAST = 'riskstudio.last.', TAB_KEY = 'riskstudio.tab';
   (function stashDrafts(){
     try { if (sessionStorage.getItem(TAB_KEY)) return; sessionStorage.setItem(TAB_KEY, '1'); } catch(err) { return; }
-    if (isOn() || sample()) return;
+    if (isOn() || sample() || tabOnly()) return;  // tab-only storage: a new tab starts empty anyway
     for (const kind of Object.keys(LEGACY)) { const v = get(LEGACY[kind]); if (v && v !== '{}') put(LAST + kind, v); del(LEGACY[kind]); del(LEGACY[kind] + '.unsaved'); }
   })();
   const hasLast = () => !isOn() && !!get(LAST + cfg.page);
   function restoreLast(){
     const v = get(LAST + cfg.page); if (!v) return;
-    if (put(LEGACY[cfg.page], v)) { del(LAST + cfg.page); location.reload(); } else if (cfg.toast) cfg.toast('Browser storage is full, so the last session could not be restored');
+    if (put(LEGACY[cfg.page], v)) { del(LAST + cfg.page); markInternal(); location.reload(); } else if (cfg.toast) cfg.toast('Browser storage is full, so the last session could not be restored');
   }
   // File ▸ Clear data from this browser…: removes everything Risk Studio keeps in this browser (all three pages share it):
   // the open documents and their unsaved marks, scenarios, settings, custom apps and owners, imported templates and the
@@ -325,16 +387,15 @@ const RS = (() => {
   // same address are not touched. Files you saved are not touched. o: {what, name, unsaved, save: async () => true when saved}.
   const OWN_PREFIXES = ['bowtie-studio.', 'decision-trees.', 'tabletop.', 'riskstudio.', 'risk-studio.'];
   const OWN_DBS = ['bowtie-studio-templates', 'decision-trees-templates', 'tabletop-templates', 'risk-studio-templates'];
+  const ownKeys = st => { const keys = []; try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && OWN_PREFIXES.some(p => k.startsWith(p))) keys.push(k); } } catch(err) {} return keys; };
   function clearAll(){
-    let keys = [];
-    try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(err) {}
-    keys.filter(k => k && OWN_PREFIXES.some(p => k.startsWith(p))).forEach(del);
+    for (const k of ownKeys(localStorage)) if (k !== STORE_KEY) { try { localStorage.removeItem(k); } catch(err) {} }  // the tab-only switch stays as chosen
     try { sessionStorage.clear(); } catch(err) {}
     OWN_DBS.forEach(n => { try { indexedDB.deleteDatabase(n); } catch(err) {} });
   }
   function clearData(o){
     o = o || {};
-    const done = () => { clearAll(); location.href = location.pathname + location.search; };
+    const done = () => { clearAll(); markInternal(); location.href = location.pathname + location.search; };
     if (!cfg.openModal) { done(); return; }
     const btns = [{label:'Cancel'}];
     if (o.unsaved) btns.push({label:'Save first', go:async () => { let ok = false; try { ok = await o.save(); } catch(err) {} if (ok) done(); else if (cfg.toast) cfg.toast('Not saved, so nothing was cleared'); }});
@@ -345,6 +406,84 @@ const RS = (() => {
       (o.unsaved ? `<p><b>${o.name ? e(o.name) : 'The open ' + e(o.what || 'document')} has changes that are not saved to a file</b>, and they will be lost.</p>` : '') +
       '<p class="hint">Files you saved or downloaded are not touched. Other sites and apps in this browser are not touched. The page reloads blank afterward.</p>', btns);
   }
+  // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
+  // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  function setTabOnly(on){
+    on = !!on; if (on === tabOnly()) { try { if (localStorage.getItem(STORE_KEY) == null) localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) {} return true; }
+    const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
+    for (const k of ownKeys(from)) {
+      if (LOCAL_ONLY.test(k) || SESSION_ONLY.includes(k)) continue;
+      let v = null; try { v = from.getItem(k); } catch(err) {}
+      if (v == null) continue;
+      try { to.setItem(k, v); moved.push(k); }
+      catch(err) { for (const m of moved) { try { to.removeItem(m); } catch(e2) {} } if (cfg.toast) cfg.toast('There is not enough room to move your work, so nothing was changed'); return false; }
+    }
+    try { localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) { return false; }
+    for (const k of moved) { try { from.removeItem(k); } catch(err) {} }
+    return true;
+  }
+  function chooseTabOnly(want, after){
+    const box = document.getElementById('fTabOnly');
+    const done = () => { if (box) box.checked = tabOnly(); };
+    const then = () => { done(); if (after) after(); };
+    if (!cfg.openModal) { setTabOnly(want); done(); return; }
+    if (want) ask('Keep your work in this tab only?',
+      `<p>Risk Studio will keep your diagrams, trees, exercises, scenarios, owners and custom apps in <b>this browser tab only</b>, instead of storage that every page opened from disk can read.</p>` +
+      `<ul><li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in this tab.</li><li>Other tabs, and other pages you open, can't read it.</li><li><b>When you close the tab, your work is gone</b> unless you saved it to a file. The page asks first when there are changes that aren't saved to a file.</li></ul>` +
+      `<p class="hint">What this browser holds now moves into this tab. Display settings stay as they are.</p>`,
+      [{label:'Cancel', go:then}, {label:'Keep in this tab only', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); then(); }}]);
+    else ask('Keep your work in the browser again?',
+      `<p>Your work in this tab moves back into the browser's storage, where it stays after you close the tab. Other pages opened from disk can read it there.</p>`,
+      [{label:'Cancel', go:then}, {label:'Keep in the browser', primary:true, go:() => { if (setTabOnly(false) && cfg.toast) cfg.toast('Your work is kept in the browser again'); then(); }}]);
+    done();
+  }
+  // File ▸ Settings…: one dialog on every page. o.show is the page's own display options (form fields with data-bind;
+  // the Tabletop page has none) and o.onShow(el) applies a change to one of them. Saving and privacy mirror the File menu.
+  function openSettings(o){
+    o = o || {};
+    if (!cfg.openModal) return;
+    const auto = document.getElementById('fAuto'), clear = document.getElementById('bClearData');
+    cfg.openModal('Settings',
+      (o.show ? `<h4 class="sethead">Show</h4><div class="setgrp" id="setShow">${o.show}</div>` : '') +
+      `<h4 class="sethead">Saving and privacy</h4><div class="setgrp">` +
+      (auto ? `<label class="check"><input type="checkbox" id="setAuto"${auto.checked ? ' checked' : ''}${auto.disabled ? ' disabled' : ''}> Auto-save every 5 minutes to the open file</label>` +
+        `<div class="hint">${auto.disabled ? 'Auto-save needs Chrome or Edge, which can write to the file directly.' : 'Saves changes to the file you opened or saved.'}</div>` : '') +
+      `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
+      `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
+      (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
+      '<button class="primary" id="setDone">Done</button>');
+    const body = document.getElementById('mBody');
+    const show = document.getElementById('setShow');
+    if (show && o.onShow) { show.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.bind) o.onShow(ev.target); }); }
+    const sa = document.getElementById('setAuto');
+    if (sa && auto) sa.addEventListener('change', () => { auto.checked = sa.checked; auto.dispatchEvent(new Event('change', {bubbles:true})); });
+    const st = document.getElementById('setTab');
+    if (st) st.addEventListener('change', () => chooseTabOnly(st.checked, () => openSettings(o)));
+    const sc = document.getElementById('setClear');
+    if (sc && clear) sc.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); clear.click(); });
+    const done = document.getElementById('setDone');
+    if (done) done.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); });
+    if (body) body.scrollTop = 0;
+  }
+  // A browser that already holds Risk Studio work from before tab-only storage became the default: ask once per tab
+  // whether to move that work into this tab, until the person decides. Ask me later keeps using the browser's storage.
+  function askToMove(){
+    if (!pending || !cfg.openModal || tabOnly()) return;
+    try { if (localStorage.getItem(STORE_KEY) != null || sessionStorage.getItem(ASKED)) return; sessionStorage.setItem(ASKED, '1'); } catch(err) { return; }
+    const box = document.getElementById('fTabOnly');
+    ask('Keep your work in this tab only?',
+      `<p>Risk Studio now keeps your work in <b>the browser tab you are using</b>, where other tabs, and other pages you open from disk, can't read it. This browser still holds work from before, in storage that those pages can read.</p>` +
+      `<ul><li><b>Move it into this tab</b>: it stays while this tab is open, and the pages still share it here. <b>When you close the tab, it is gone</b> unless you saved it to a file, so save your documents (and scenarios, with Scenario ▾ ▸ Save scenario file…) before you close it.</li>` +
+      `<li><b>Keep using the browser's storage</b>: nothing changes. You can switch any time in <b>File ▸ Settings…</b>.</li></ul>`,
+      [{label:'Ask me later'}, {label:"Keep using the browser's storage", go:() => { setTabOnly(false); if (box) box.checked = false; }},
+       {label:'Move it into this tab', primary:true, go:() => { if (setTabOnly(true) && cfg.toast) cfg.toast('Your work now stays in this tab only. Save to a file before you close it.'); if (box) box.checked = tabOnly(); }}]);
+  }
+  // With tab-only storage, closing the tab loses work. Ask first when a document has changes not saved to a file, but not
+  // when moving between the Risk Studio pages in this tab.
+  let internal = 0;
+  const markInternal = () => { internal = Date.now(); };
+  const unsavedAnywhere = () => KINDS.some(k => get(key(k) + '.unsaved') === '1');
   // The set a scenario's bowtie belongs to: the set with the same top event (this also covers scenarios adopted from
   // standalone mode, a bowtie replaced by another set's, and scenario files), else the set it was started from.
   function setOf(bowtie){
@@ -352,5 +491,5 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
