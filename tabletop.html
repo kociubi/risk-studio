@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WOxyGhnkec/R0N6bFXdn2e0DGNPL/SacGU2TMy80KHI='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tabletop · Risk Studio</title>
 <style>
@@ -487,6 +487,8 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
 #mBody .sethead{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted, #667)}
 #mBody .sethead:first-child{margin-top:0}
 #mBody .setgrp .hint{margin:-4px 0 8px 26px}
+#mBody .setbtns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+#mBody .setgrp .setfilehint{margin-left:0}
 /*RS-CSS-END*/
 </style>
 </head>
@@ -558,7 +560,12 @@ const RS = (() => {
   const PAGES = {bowtie:'index.html', trees:'decision-tree.html', tabletop:'tabletop.html'};
   const NAMES = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
   const WS_RE = /^w[a-z0-9]{4,30}$/, SEED_RE = /^[a-z][a-z0-9_]{0,59}$/;
-  const MAX_WS = 30, MAX_FILE = 8e6;
+  const MAX_WS = 30;
+  // Largest file each page opens (bowtie, decision trees and scenario files 8 MB, tabletop files 20 MB, settings files 1 MB): JSON.parse of a
+  // huge file freezes the tab. tooLarge() gives the message shown instead, or '' when the file is small enough.
+  const MAX_OPEN = {bowtie:8e6, trees:8e6, scenario:8e6, tabletop:20e6, settings:1e6};
+  const tooLarge = (f, kind) => { const max = MAX_OPEN[kind] || 8e6, mb = n => { const v = n / 1e6; return (v >= 100 || Number.isInteger(v) ? Math.round(v) : v.toFixed(1)) + ' MB'; };
+    return f && f.size > max ? `That file is ${mb(f.size)}, larger than the ${mb(max)} this page opens. Check that it is the right file.` : ''; };
   // Tab-only storage (File ▸ Keep work in this tab only, ON by default). Chrome and Edge give every page opened from disk
   // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
   // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
@@ -569,7 +576,7 @@ const RS = (() => {
   // localStorage until the person answers once whether to move that work into the tab (askToMove(), in init()), so
   // nothing they have is moved, or lost when the tab closes, without their say.
   const STORE_KEY = 'riskstudio.storage', ASKED = 'riskstudio.storageAsked';
-  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls)|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls|display\.(bowtie|trees))|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
   // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
   // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
   // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
@@ -722,9 +729,12 @@ const RS = (() => {
   const fileName = n => (String(n || 'scenario').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 70) || 'scenario') + '.scenario.json';
   async function saveFile(){
     const b = bundle(); if (!b) return;
-    const json = JSON.stringify(b, null, 1), name = fileName(b.name);
+    await writeJson(JSON.stringify(b, null, 1), fileName(b.name), 'Risk Studio scenario', 'Saved the scenario to ');
+  }
+  // Save JSON with the Save dialog where the browser has one (Chrome, Edge), else as a download.
+  async function writeJson(json, name, description, savedTo){
     if (window.showSaveFilePicker) {
-      try { const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'Risk Studio scenario', accept:{'application/json':['.json']}}]}); const wr = await h.createWritable(); await wr.write(json); await wr.close(); if (cfg.toast) cfg.toast('Saved the scenario to ' + h.name); return; }
+      try { const h = await window.showSaveFilePicker({suggestedName:name, types:[{description, accept:{'application/json':['.json']}}]}); const wr = await h.createWritable(); await wr.write(json); await wr.close(); if (cfg.toast) cfg.toast(savedTo + h.name); return; }
       catch(err) { if (err && err.name === 'AbortError') return; }
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], {type:'application/json'})); a.download = name;
@@ -743,7 +753,7 @@ const RS = (() => {
   }
   function openFile(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > MAX_FILE) { cfg.toast && cfg.toast('That file is too large'); return; }
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const big = tooLarge(f, 'scenario'); if (big) { cfg.toast && cfg.toast(big); return; }
       f.text().then(t => { let v = null; try { v = JSON.parse(t); } catch(err) {} const msg = importBundle(v); if (msg) { cfg.toast && cfg.toast(msg); return; } leave(); reload(); }); };
     inp.click();
   }
@@ -894,7 +904,11 @@ const RS = (() => {
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
-<ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li></ul>`;
+<ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li>
+<li><b>Save settings to a file…</b> writes one file (<code>risk-studio.settings.json</code>) with your settings for all three pages: the display options of the bowtie and the decision trees, auto-save, the view each page remembers (Diagram, Table or Present, the side panel, open sections, table options), whether descriptions open on Edit or Preview, and <b>Keep work in this tab only</b>. It holds none of your work: no documents, owners, custom apps or hosting choices.</li>
+<li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li></ul>
+<h4>Opening files</h4>
+<ul><li>Bowtie, decision trees and scenario files can be up to 8 MB, tabletop files up to 20 MB and settings files up to 1 MB. A larger file is refused with a message that gives its size, and the document on screen stays as it was.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
   // instead (the ransomware bowtie and tree, the MDMS exercise): the tests use it, and so can a demo browser.
   const sample = () => get('riskstudio.start') === 'sample';
@@ -982,6 +996,112 @@ const RS = (() => {
       [{label:'Cancel', go:then}, {label:'Keep in the browser', primary:true, go:() => { if (setTabOnly(false) && cfg.toast) cfg.toast('Your work is kept in the browser again'); then(); }}]);
     done();
   }
+  // Settings file (File ▸ Settings… ▸ Save settings to a file / Load settings from a file): one JSON file for all three
+  // pages with the display options of the open bowtie and trees, auto-save, the view choices each page remembers (panel,
+  // area, sections, table options, tabletop step), the description tab and Keep work in this tab only. Documents, owners,
+  // custom apps and hosting are work, not settings, and never go in it. A loaded file is untrusted: it is capped at 1 MB,
+  // only the fields listed here are read, each value is checked, and anything else is ignored.
+  const SETTINGS_FORMAT = 'risk-studio-settings', SETTINGS_VERSION = 1;
+  const isBool = v => typeof v === 'boolean', isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const oneOf = (...a) => v => a.includes(v);
+  const boolMap = v => isObj(v) && Object.keys(v).length <= 100 && Object.entries(v).every(([k, x]) => /^[A-Za-z0-9_-]{1,60}$/.test(k) && isBool(x));
+  const asStr = [v => v, s => s], asBool = [v => v ? '1' : '0', s => s === '1' ? true : s === '0' ? false : undefined];
+  const asJson = [v => JSON.stringify(v), s => { try { return JSON.parse(s); } catch(err) { return undefined; } }];
+  const panel = p => [p + '.panel', oneOf('open', 'collapsed'), asStr], autoSave = p => [p + '.autosave', isBool, asBool];
+  // name in the file: [storage key, check, [to stored text, from stored text]]
+  const PREFS = {
+    bowtie:{autoSave:autoSave('bowtie-studio'), panel:panel('bowtie-studio'), area:['bowtie-studio.mode', oneOf('edit', 'view', 'table', 'tview'), asStr],
+      sections:['bowtie-studio.sections', boolMap, asJson],
+      table:['bowtie-studio.table', v => isObj(v) && Object.keys(v).length === 3 && oneOf('L', 'R')(v.side) && isBool(v.esc) && isBool(v.xlDesc), asJson]},
+    trees:{autoSave:autoSave('decision-trees'), panel:panel('decision-trees'), area:['decision-trees.mode', oneOf('edit', 'view', 'table', 'tview'), asStr],
+      sections:['decision-trees.sections', boolMap, asJson], tableScope:['decision-trees.tableScope', oneOf('tree', 'all'), asStr],
+      excelDescriptions:['decision-trees.xlDesc', isBool, asBool]},
+    tabletop:{autoSave:autoSave('tabletop'), panel:panel('tabletop'), area:['tabletop.mode', v => typeof v === 'string' && /^(plan|table|present):(edit|view)$/.test(v), asStr],
+      step:['tabletop.step', v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v), asStr]},
+    general:{descriptionTab:['risk-studio.mdTab', oneOf('edit', 'preview'), asStr]}
+  };
+  const DISPLAY = {bowtie:['showDesc', 'showType', 'showOwner', 'showRef', 'showStatus', 'legend', 'showHosting', 'showCodes', 'showApps', 'showCats'],
+    trees:['showBadges', 'showDesc', 'legend']};
+  function cleanDisplay(kind, s){
+    const o = {}; if (!isObj(s)) return o;
+    for (const k of DISPLAY[kind]) if (has(s, k) && isBool(s[k])) o[k] = s[k];
+    if (has(s, 'theme') && typeof s.theme === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(s.theme)) o.theme = s.theme;  // each page keeps only its own themes
+    return o;
+  }
+  // o.display, on the Bowtie and Decision trees pages: {get() → the open document's display options, apply(options)}.
+  function settingsData(o){
+    const out = {format:SETTINGS_FORMAT, version:SETTINGS_VERSION, saved:new Date().toISOString(), general:{keepInTab:tabOnly()}};
+    for (const [group, fields] of Object.entries(PREFS)) {
+      const g = out[group] = out[group] || {};
+      for (const [name, [k, ok, [, from]]] of Object.entries(fields)) { const t = get(k); if (t == null) continue; const v = from(t); if (v !== undefined && ok(v)) g[name] = v; }
+    }
+    for (const kind of Object.keys(DISPLAY)) {
+      let s = null;
+      if (kind === cfg.page && o && o.display) s = o.display.get();
+      else { try { s = JSON.parse(get(PENDING + kind)); } catch(err) {}   // loaded from a file, not yet applied on that page
+        if (!s) try { const d = JSON.parse(get(key(kind))); s = d && d.settings; } catch(err) {} }
+      const d = cleanDisplay(kind, s); if (Object.keys(d).length) out[kind].display = d;
+    }
+    return out;
+  }
+  // Check a loaded settings file. Returns {msg} when it can't be used, else what to apply.
+  function readSettings(v){
+    if (!isObj(v) || v.format !== SETTINGS_FORMAT) return {msg:'That is not a Risk Studio settings file'};
+    if (v.version !== SETTINGS_VERSION) return {msg:'That settings file is from another version of Risk Studio'};
+    const prefs = [], display = {}, groups = new Set(); let keepInTab;
+    for (const [group, fields] of Object.entries(PREFS)) {
+      const g = v[group]; if (!isObj(g)) continue;
+      for (const [name, [k, ok, [to]]] of Object.entries(fields)) if (has(g, name) && ok(g[name])) { prefs.push([k, to(g[name])]); groups.add(group); }
+    }
+    for (const kind of Object.keys(DISPLAY)) if (isObj(v[kind])) { const d = cleanDisplay(kind, v[kind].display); if (Object.keys(d).length) display[kind] = d; }
+    if (isObj(v.general) && isBool(v.general.keepInTab)) keepInTab = v.general.keepInTab;
+    if (!prefs.length && !Object.keys(display).length && keepInTab === undefined) return {msg:'That settings file has no settings Risk Studio can use'};
+    return {prefs, display, keepInTab, groups};
+  }
+  function applySettings(r, o){
+    for (const [k, t] of r.prefs) put(k, t);
+    for (const [kind, d] of Object.entries(r.display)) {
+      if (kind === cfg.page && o && o.display) o.display.apply(d);
+      else put(PENDING + kind, JSON.stringify(d));   // the other page applies it to its open document when it next opens
+    }
+    const finish = () => { if (cfg.toast) cfg.toast('Settings loaded'); reload(); };
+    if (r.keepInTab !== undefined && r.keepInTab !== tabOnly()) chooseTabOnly(r.keepInTab, finish); else finish();
+  }
+  // Display options a settings file loaded on another page left for this one: the page calls this as it opens, applies
+  // them to its document, and they are gone. Checked again here, since anything in storage may have been changed.
+  const PENDING = 'riskstudio.display.';
+  function takeDisplay(kind){
+    if (reloading || !DISPLAY[kind]) return null;
+    const t = get(PENDING + kind); if (t == null) return null; del(PENDING + kind);
+    let v = null; try { v = JSON.parse(t); } catch(err) {}
+    const d = cleanDisplay(kind, v); return Object.keys(d).length ? d : null;
+  }
+  function saveSettingsFile(o){
+    return writeJson(JSON.stringify(settingsData(o), null, 1), 'risk-studio.settings.json', 'Risk Studio settings', 'Saved your settings to ');
+  }
+  function loadSettingsFile(o){
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const big = tooLarge(f, 'settings'); if (big) { if (cfg.toast) cfg.toast(big); return; }
+      f.text().then(t => {
+        let v = null; try { v = JSON.parse(t); } catch(err) {}
+        const r = readSettings(v); if (r.msg) { if (cfg.toast) cfg.toast(r.msg); return; }
+        const names = {bowtie:'Bowtie', trees:'Decision trees', tabletop:'Tabletop'};
+        const pages = Object.keys(names).filter(k => r.groups.has(k)).map(k => names[k]);
+        const items = [];
+        if (Object.keys(r.display).length) items.push(`Display options for the ${Object.keys(r.display).map(k => k === 'bowtie' ? 'bowtie' : 'decision trees').join(' and ')}`);
+        if (pages.length) items.push(`Auto-save and the view choices remembered on the ${pages.join(', ')} page${pages.length > 1 ? 's' : ''}`);
+        if (r.groups.has('general')) items.push('Whether descriptions open on Edit or Preview');
+        if (r.keepInTab !== undefined && r.keepInTab !== tabOnly()) items.push(`Keep work in this tab only: <b>${r.keepInTab ? 'on' : 'off'}</b> (you'll be asked to confirm)`);
+        ask('Load these settings?', `<p>From <b>${e(f.name)}</b>:</p><ul>${items.map(x => '<li>' + x + '</li>').join('')}</ul>` +
+          `<p class="hint">The page reloads to apply them. Your documents aren't changed apart from their display options. If you opened a file with File ▸ Open, open it again afterwards to keep saving to it.</p>`,
+          [{label:'Cancel'}, {label:'Load settings', primary:true, go:() => applySettings(r, o)}]);
+      });
+    };
+    inp.click();
+  }
   // File ▸ Settings…: one dialog on every page. o.show is the page's own display options (form fields with data-bind;
   // the Tabletop page has none) and o.onShow(el) applies a change to one of them. Saving and privacy mirror the File menu.
   function openSettings(o){
@@ -995,6 +1115,8 @@ const RS = (() => {
         `<div class="hint">${auto.disabled ? 'Auto-save needs Chrome or Edge, which can write to the file directly.' : 'Saves changes to the file you opened or saved.'}</div>` : '') +
       `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
       `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
+      `<h4 class="sethead">Settings file</h4><div class="setgrp"><div class="setbtns"><button id="setSaveFile">Save settings to a file…</button> <button id="setLoadFile">Load settings from a file…</button></div>` +
+      `<div class="hint setfilehint">Display options, auto-save, view choices and Keep work in this tab only, for all three pages. Your documents, owners and custom apps are not included.</div></div>` +
       (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
       '<button class="primary" id="setDone">Done</button>');
     const body = document.getElementById('mBody');
@@ -1006,6 +1128,9 @@ const RS = (() => {
     if (st) st.addEventListener('change', () => chooseTabOnly(st.checked, () => openSettings(o)));
     const sc = document.getElementById('setClear');
     if (sc && clear) sc.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); clear.click(); });
+    const sf = document.getElementById('setSaveFile'), lf = document.getElementById('setLoadFile');
+    if (sf) sf.addEventListener('click', () => saveSettingsFile(o));
+    if (lf) lf.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); loadSettingsFile(o); });
     const done = document.getElementById('setDone');
     if (done) done.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); });
     if (body) body.scrollTop = 0;
@@ -1035,7 +1160,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {openSettings, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 "use strict";
@@ -3484,7 +3609,7 @@ function makeFileLink(c){
     let h;
     try { [h] = await window.showOpenFilePicker({types, multiple:false}); }
     catch (e) { if (!e || e.name !== 'AbortError') toast('Open failed: ' + (e && e.message)); return; }
-    try { const f = await h.getFile(); if (c.open(await f.text(), f.name)) { handle = h; name = f.name; saved = null; mark(false); show(); } }
+    try { const f = await h.getFile(); const big = RS.tooLarge(f, c.kind); if (big) { toast(big); return; } if (c.open(await f.text(), f.name)) { handle = h; name = f.name; saved = null; mark(false); show(); } }
     catch (e) { toast('Could not open: ' + e.message); }
   }
   // auto-save: only to a linked file, only when something changed, and only if writing is already allowed (no prompts)
@@ -3502,7 +3627,7 @@ function makeFileLink(c){
     get state(){ return {name, dirty, linked:!!handle, auto}; }
   };
 }
-window.FILELINK = makeFileLink({label:'Tabletop exercise', autoKey:'tabletop.autosave', dirtyKey:() => RS.key('tabletop') + '.unsaved', suggest:() => fileBase() + '.tabletop.json', upload:() => $('#file').click(), open:openText,
+window.FILELINK = makeFileLink({kind:'tabletop', label:'Tabletop exercise', autoKey:'tabletop.autosave', dirtyKey:() => RS.key('tabletop') + '.unsaved', suggest:() => fileBase() + '.tabletop.json', upload:() => $('#file').click(), open:openText,
   serialize:() => JSON.stringify(Object.assign({format:'tabletop', version:1}, X), null, 2)});
 $('#fAuto').addEventListener('change', e => FILELINK.setAuto(e.target.checked));
 $('#bSettings').onclick = () => RS.openSettings({});
@@ -3519,16 +3644,16 @@ function openText(txt, fname){
     const d = normalize(raw); mutate(() => { X = d; selItem = null; }); toast('Opened ' + fname); return true;
   } catch (err) { toast('Could not open: ' + err.message); return false; }
 }
-function readPicked(input, fn){
+function readPicked(input, kind, fn){
   input.addEventListener('change', e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    if (f.size > 20e6) { toast('That file is too large'); return; }
+    const big = RS.tooLarge(f, kind); if (big) { toast(big); return; }
     f.text().then(t => fn(t, f.name));
   });
 }
-readPicked($('#file'), (t, n) => { if (openText(t, n)) FILELINK.opened(n); });
-readPicked($('#btFile'), (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkBowtie(raw, 'from ' + n); });
-readPicked($('#dtFile'), (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkTrees(raw, 'from ' + n); });
+readPicked($('#file'), 'tabletop', (t, n) => { if (openText(t, n)) FILELINK.opened(n); });
+readPicked($('#btFile'), 'bowtie', (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkBowtie(raw, 'from ' + n); });
+readPicked($('#dtFile'), 'trees', (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkTrees(raw, 'from ' + n); });
 
 /* ============================== toolbar ============================== */
 $('#bRestoreLast').onclick = () => RS.guard({what:'exercise', name:X.title, unsaved:FILELINK.state.dirty, save:async () => { await FILELINK.save(); return !FILELINK.state.dirty; }, go:RS.restoreLast});
