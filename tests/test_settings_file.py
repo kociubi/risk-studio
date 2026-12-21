@@ -1,7 +1,9 @@
 """File ▸ Settings… ▸ Save settings to a file / Load settings from a file.
 Saving writes one JSON file for all three pages: display options of the open bowtie and trees, auto-save, the view choices
-each page remembers, the description tab and Keep work in this tab only, and nothing of the work itself (no documents,
-owners, custom apps or hosting). Loading it in a fresh browser, from any page, asks first (Cancel changes nothing), then
+each page remembers, the description tab, Keep work in this tab only, and the Bowtie page's owners, custom applications and
+guided-builder hosting choices, but no documents. Loading lists can add to the lists in this browser (the file's wins for
+the same app or system) or replace them; the Bowtie page applies them when it next opens, with its own checks, and owners
+and apps the open bowtie uses stay. Loading it in a fresh browser, from any page, asks first (Cancel changes nothing), then
 applies every setting and reloads; a change to Keep work in this tab only goes through its own question. A hostile or
 malformed file is untrusted input: unknown fields, wrong types, prototype keys and markup are ignored, nothing outside the
 listed storage keys is written, no script runs, and wrong files (not settings, another version, nothing usable, over 1 MB)
@@ -19,7 +21,7 @@ async def open_settings(pg):
     await pg.click('#bFile'); await pg.click('#bSettings'); await pg.wait_for_selector('#setLoadFile')
 
 
-async def load(pg, path, confirm=True):
+async def load(pg, path, confirm=True, button='Load settings'):
     """Settings ▸ Load settings from a file…; returns the question's text, or the toast when there is no question."""
     await open_settings(pg)
     async with pg.expect_file_chooser() as fc: await pg.click('#setLoadFile')
@@ -28,7 +30,7 @@ async def load(pg, path, confirm=True):
     if title != 'Load these settings?':
         return 'toast: ' + await pg.evaluate("() => document.querySelector('#toast').textContent")
     body = await pg.text_content('#mBody')
-    await pg.click('#mFoot button:has-text("Load settings")' if confirm else '#mFoot button:has-text("Cancel")')
+    await pg.click(f'#mFoot button:has-text("{button}")' if confirm else '#mFoot button:has-text("Cancel")')
     return body
 
 
@@ -54,7 +56,10 @@ async def main():
             localStorage.setItem('bowtie-studio.autosave', '1'); localStorage.setItem('bowtie-studio.sections', JSON.stringify({owners:false, lib:true}));
             localStorage.setItem('bowtie-studio.table', JSON.stringify({side:'R', esc:false, xlDesc:true}));
             localStorage.setItem('decision-trees.tableScope', 'all'); localStorage.setItem('decision-trees.xlDesc', '1');
-            localStorage.setItem('tabletop.mode', 'table:view'); localStorage.setItem('risk-studio.mdTab', 'preview'); }""")
+            localStorage.setItem('tabletop.mode', 'table:view'); localStorage.setItem('risk-studio.mdTab', 'preview');
+            localStorage.setItem('bowtie-studio.owners', JSON.stringify(['Plant engineering', 'Utility']));
+            localStorage.setItem('bowtie-studio.apps', JSON.stringify([{id:'x_wfm', code:'WFM', name:'Workforce mgmt', c:'#123456'}]));
+            localStorage.setItem('bowtie-studio.hosting', JSON.stringify({hes:'vendor_aws', mdms:'corp_azure'})); }""")
         await pg.reload(); await pg.wait_for_timeout(500)   # the page reads its view choices when it opens
         await pg.evaluate("(theme) => mutate(() => { D.settings.theme = theme; D.settings.showCodes = true; D.settings.showOwner = false; })", theme)
         await open_settings(pg)
@@ -74,11 +79,13 @@ async def main():
         assert tt['area'] == 'table:view' and 'display' not in tt
         assert data['general'] == {'keepInTab': False, 'descriptionTab': 'preview'}
         text = saved.read_text(encoding='utf-8')
-        for word in ('threats', 'barriers', 'customApps', 'hosting', 'Ransomware', 'actions', 'trees":['):
+        for word in ('threats', 'barriers', 'Ransomware', 'actions', 'trees":['):
             assert word not in text, word
-        for g in ('bowtie', 'trees', 'tabletop', 'general'):
-            assert not {'owners', 'customApps', 'hosting', 'apps'} & set(data[g]), data[g]
-        print('saved file holds settings only, no documents, owners, custom apps or hosting')
+        assert 'Plant engineering' in bt['owners'] and bt['customApps'] == [{'code': 'WFM', 'name': 'Workforce mgmt', 'id': 'x_wfm', 'c': '#123456'}], bt
+        assert bt['hosting']['hes'] == 'vendor_aws' and bt['hosting']['mdms'] == 'corp_azure', bt['hosting']
+        for g in ('trees', 'tabletop', 'general'):
+            assert not {'owners', 'customApps', 'hosting'} & set(data[g]), data[g]
+        print('saved file holds settings and the bowtie lists, no documents')
         await ctx.close()
 
         # ---------- load in a fresh browser, from the Decision trees page ----------
@@ -89,9 +96,10 @@ async def main():
         await pg.goto(DTREE_URL); await pg.wait_for_timeout(400)
         before = await pg.evaluate("() => JSON.stringify([D.settings, localStorage.getItem('decision-trees.tableScope')])")
         q = await load(pg, saved, confirm=False); print('question:', ' '.join(q.split())[:300])
+        assert 'Bowtie lists:' in q and 'custom application' in q and 'hosting choices for' in q
         assert 'Display options for the bowtie and decision trees' in q and 'Bowtie, Decision trees, Tabletop pages' in q and 'reloads' in q
         assert await pg.evaluate("() => JSON.stringify([D.settings, localStorage.getItem('decision-trees.tableScope')])") == before, 'Cancel changed something'
-        await load(pg, saved); await pg.wait_for_timeout(1200)
+        await load(pg, saved, button='Add to my lists'); await pg.wait_for_timeout(1200)
         got = await pg.evaluate("""() => ({desc:D.settings.showDesc, legend:D.settings.legend, scope:localStorage.getItem('decision-trees.tableScope'),
             xl:localStorage.getItem('decision-trees.xlDesc'), bmode:localStorage.getItem('bowtie-studio.mode'), bpanel:localStorage.getItem('bowtie-studio.panel'),
             bauto:localStorage.getItem('bowtie-studio.autosave'), btable:localStorage.getItem('bowtie-studio.table'), tmode:localStorage.getItem('tabletop.mode'),
@@ -104,6 +112,12 @@ async def main():
         await pg.goto(APP_URL); await pg.wait_for_timeout(500)
         assert await pg.evaluate("() => localStorage.getItem('riskstudio.display.bowtie')") is None, 'the Bowtie page took its display options'
         assert theme in await pg.evaluate("() => localStorage.getItem('bowtie-studio.v1')"), 'and stored them with the bowtie'
+        lists = await pg.evaluate("""() => ({owners:ownersList(), app:APP.x_wfm && [APP.x_wfm.code, APP.x_wfm.name, APP.x_wfm.c], hosting:savedHosting(),
+            pending:localStorage.getItem('bowtie-studio.pendingLists')})""")
+        print('bowtie lists after Add:', len(lists['owners']), 'owners,', lists['app'], {k: lists['hosting'][k] for k in ('hes', 'mdms', 'cis')})
+        assert 'Plant engineering' in lists['owners'] and 'Security operations (SOC)' in lists['owners'], 'added to the default owners'
+        assert lists['app'] == ['WFM', 'Workforce mgmt', '#123456'] and lists['hosting']['hes'] == 'vendor_aws' and lists['hosting']['mdms'] == 'corp_azure'
+        assert lists['pending'] is None
         bt = await pg.evaluate("() => [D.settings.theme, D.settings.showOwner, mode, editing, document.body.classList.contains('panel-collapsed') || !!document.querySelector('.panel-collapsed, body.collapsed')]")
         print('bowtie page after load: theme, showOwner, mode, editing, panel collapsed', bt)
         assert bt[0] == theme and bt[1] is False and bt[2] == 'table' and bt[3] is False
@@ -158,6 +172,38 @@ async def main():
             ('big.json', '{"format":"risk-studio-settings","version":1}' + ' ' * 1_100_000, 'larger than the 1 MB')]:
             t = await load(pg, write(name, body if isinstance(body, str) else json.dumps(body)))
             print(name, '->', t); assert t.startswith('toast: ') and want in t, (name, t)
+        await ctx.close()
+
+        # ---------- Replace my lists (blank bowtie, so no owners or apps in use) ----------
+        ctx = await b.new_context(viewport={'width': 1300, 'height': 900}); await ctx.add_init_script(NO_FS_API); await ctx.add_init_script(PWN)
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(APP_URL); await pg.wait_for_timeout(300)
+        await pg.evaluate("""() => { localStorage.setItem('bowtie-studio.owners', JSON.stringify(['Alpha', 'Beta']));
+            localStorage.setItem('bowtie-studio.apps', JSON.stringify([{id:'x_old', code:'OLD', name:'Old app', c:'#111111'}]));
+            localStorage.setItem('bowtie-studio.hosting', JSON.stringify({hes:'vendor_aws', cis:'saas'})); }""")
+        await pg.reload(); await pg.wait_for_timeout(400)
+        rf = write('replace.json', {'format': 'risk-studio-settings', 'version': 1, 'bowtie': {'owners': ['Gamma', 'gamma', '  Delta  '],
+               'customApps': [{'id': 'x_new', 'code': 'NEW', 'name': 'New app', 'c': '#222222'}], 'hosting': {'hes': 'corp_aws'}}})
+        await load(pg, rf, button='Replace my lists'); await pg.wait_for_timeout(1200)
+        r = await pg.evaluate("() => ({owners:ownersList(), old:!!APP.x_old, nw:APP.x_new && APP.x_new.name, stored:JSON.parse(localStorage.getItem('bowtie-studio.apps')).map(a => a.id), hosting:savedHosting()})")
+        print('after Replace:', r['owners'], r['stored'], r['hosting']['hes'], r['hosting']['cis'])
+        assert r['owners'] == ['Delta', 'Gamma'] and not r['old'] and r['nw'] == 'New app' and r['stored'] == ['x_new']
+        assert r['hosting']['hes'] == 'corp_aws' and r['hosting']['cis'] != 'saas', 'replace drops the hosting choices the file does not have'
+        # hostile lists: markup stays text, built-ins can't be overridden, junk hosting and prototype keys are dropped
+        hl = ('{"format":"risk-studio-settings","version":1,"bowtie":{"owners":["<img src=x onerror=__pwn(\'o\')>",' + ','.join('"o%d"' % i for i in range(700)) + ',5,null,{"a":1}],'
+              '"customApps":[{"id":"hes","code":"HES","name":"Fake HES","c":"#000000"},{"id":"__proto__","code":"<script>","name":"<img src=x onerror=__pwn(\'a\')>","c":"red"},{"code":""},"x"],'
+              '"hosting":{"hes":"vendor_gcp","constructor":"onprem","__proto__":{"polluted":1},"mdms":"evil_place","cis":"<b>"}}}')
+        await load(pg, write('hostile-lists.json', hl), button='Add to my lists'); await pg.wait_for_timeout(1200)
+        h = await pg.evaluate("""() => ({n:ownersList().length, img:ownersList().some(o => o.includes('<img')), hes:[APP.hes.dom, APP.hes.name], custom:customApps().map(a => [a.id, a.code, a.name, a.c]),
+            hosting:savedHosting(), polluted:({}).polluted, hostStored:Object.keys(JSON.parse(localStorage.getItem('bowtie-studio.hosting')))})""")
+        print('hostile lists: owners', h['n'], '| built-in HES', h['hes'], '| custom', h['custom'], '| hosting hes/mdms', h['hosting']['hes'], h['hosting']['mdms'])
+        assert h['n'] <= 502 and h['hes'][0] != 'custom' and h['hes'][1] != 'Fake HES' and h['polluted'] is None
+        assert h['hosting']['hes'] == 'vendor_gcp' and h['hosting']['mdms'] != 'evil_place' and 'constructor' not in h['hostStored']
+        assert all(a[0].startswith('x_') and '<' not in a[1] for a in h['custom']), h['custom']
+        # show the owners and custom apps where the page renders them: select a barrier, open its owner list and the apps section
+        await pg.evaluate("() => { mutate(() => { D.threats[0].barriers.push({id:'bx1', label:'B', owner:ownersList()[0], apps:customApps().map(a => a.id), escalations:[]}); }); }")
+        await pg.evaluate("() => { sel = {kind:'barrier', id:'bx1'}; render(); renderPanel(); }"); await pg.wait_for_timeout(300)
+        hits = await pg.evaluate("() => window.__hits || []"); print('HITS', hits, len(hits)); assert not hits
         await ctx.close()
 
         # ---------- the Tabletop page has the buttons too ----------

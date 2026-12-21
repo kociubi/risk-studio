@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aKTSJ5j4UJJg1n+59F0mDiZLmJ2KM1MVsMS4v8p41AY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-amMNKBz2pypM85tEOGFGgukL2SN1wuA70egc0n+d5xU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -810,8 +810,8 @@ const RS = (() => {
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
 <ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li>
-<li><b>Save settings to a file…</b> writes one file (<code>risk-studio.settings.json</code>) with your settings for all three pages: the display options of the bowtie and the decision trees, auto-save, the view each page remembers (Diagram, Table or Present, the side panel, open sections, table options), whether descriptions open on Edit or Preview, and <b>Keep work in this tab only</b>. It holds none of your work: no documents, owners, custom apps or hosting choices.</li>
-<li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li></ul>
+<li><b>Save settings to a file…</b> writes one file (<code>risk-studio.settings.json</code>) with your settings for all three pages: the display options of the bowtie and the decision trees, auto-save, the view each page remembers (Diagram, Table or Present, the side panel, open sections, table options), whether descriptions open on Edit or Preview, <b>Keep work in this tab only</b>, and the Bowtie page's lists: your owners, your custom applications and the hosting choices from the guided builder. It holds none of your documents.</li>
+<li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. When the file has owners, custom applications or hosting choices, choose <b>Add to my lists</b> (keeps yours and adds the file's; for the same application or system, the file's wins) or <b>Replace my lists</b> (uses only the file's, for each list the file has). Owners and applications used in the bowtie you have open stay either way. The lists take effect the next time the Bowtie page opens. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li></ul>
 <h4>Opening files</h4>
 <ul><li>Bowtie, decision trees and scenario files can be up to 8 MB, tabletop files up to 20 MB and settings files up to 1 MB. A larger file is refused with a message that gives its size, and the document on screen stays as it was.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
@@ -903,9 +903,10 @@ const RS = (() => {
   }
   // Settings file (File ▸ Settings… ▸ Save settings to a file / Load settings from a file): one JSON file for all three
   // pages with the display options of the open bowtie and trees, auto-save, the view choices each page remembers (panel,
-  // area, sections, table options, tabletop step), the description tab and Keep work in this tab only. Documents, owners,
-  // custom apps and hosting are work, not settings, and never go in it. A loaded file is untrusted: it is capped at 1 MB,
-  // only the fields listed here are read, each value is checked, and anything else is ignored.
+  // area, sections, table options, tabletop step), the description tab, Keep work in this tab only, and the Bowtie page's
+  // lists: owners, custom applications and the hosting choices from the guided builder. Documents never go in it. A loaded
+  // file is untrusted: it is capped at 1 MB, only the fields listed here are read, each value is checked, and anything else
+  // is ignored. The lists are applied by the Bowtie page itself when it next opens (takeLists()), with its own checks.
   const SETTINGS_FORMAT = 'risk-studio-settings', SETTINGS_VERSION = 1;
   const isBool = v => typeof v === 'boolean', isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -934,6 +935,40 @@ const RS = (() => {
     if (has(s, 'theme') && typeof s.theme === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(s.theme)) o.theme = s.theme;  // each page keeps only its own themes
     return o;
   }
+  // The Bowtie page's lists. Checked here (shape, sizes, patterns) and again by the page with its own rules when it applies them.
+  const LISTS = {owners:'bowtie-studio.owners', customApps:'bowtie-studio.apps', hosting:'bowtie-studio.hosting'};
+  const PENDING_LISTS = 'bowtie-studio.pendingLists';
+  const cleanLine = (v, n) => String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const LIST_CHECK = {
+    owners:v => { if (!Array.isArray(v)) return undefined; const out = [], seen = new Set();
+      for (const x of v.slice(0, 500)) { if (typeof x !== 'string') continue; const o = cleanLine(x, 80), k = o.toLowerCase(); if (o && !seen.has(k)) { seen.add(k); out.push(o); } }
+      return out; },
+    customApps:v => { if (!Array.isArray(v)) return undefined; const out = [], ids = new Set();
+      for (const a of v.slice(0, 200)) { if (!isObj(a) || typeof a.code !== 'string') continue;
+        const code = a.code.replace(/[^A-Za-z0-9&/+ ._-]/g, '').trim().slice(0, 8); if (!code) continue;
+        const app = {code, name:typeof a.name === 'string' ? cleanLine(a.name, 80) || code : code};
+        if (typeof a.id === 'string' && /^x_[a-z0-9_-]{1,40}$/.test(a.id)) { if (ids.has(a.id)) continue; ids.add(a.id); app.id = a.id; }
+        if (typeof a.c === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.c)) app.c = a.c.toLowerCase();
+        out.push(app); }
+      return out; },
+    hosting:v => { if (!isObj(v)) return undefined; const out = {};
+      for (const [k, x] of Object.entries(v).slice(0, 100)) if (/^[a-z][a-z0-9_]{0,40}$/.test(k) && typeof x === 'string' && /^[a-z][a-z0-9_]{0,30}$/.test(x)) out[k] = x;
+      return out; }
+  };
+  function cleanLists(src){
+    const out = {}; if (!isObj(src)) return out;
+    for (const [name, check] of Object.entries(LIST_CHECK)) if (has(src, name)) { const v = check(src[name]); if (v !== undefined) out[name] = v; }
+    return out;
+  }
+  // Lists a settings file left for the Bowtie page: {mode:'add'|'replace', owners?, customApps?, hosting?}, or null.
+  function takeLists(){
+    if (reloading) return null;
+    const t = get(PENDING_LISTS); if (t == null) return null; del(PENDING_LISTS);
+    let v = null; try { v = JSON.parse(t); } catch(err) {}
+    const l = cleanLists(v); if (!Object.keys(l).length) return null;
+    l.mode = isObj(v) && v.mode === 'replace' ? 'replace' : 'add';
+    return l;
+  }
   // o.display, on the Bowtie and Decision trees pages: {get() → the open document's display options, apply(options)}.
   function settingsData(o){
     const out = {format:SETTINGS_FORMAT, version:SETTINGS_VERSION, saved:new Date().toISOString(), general:{keepInTab:tabOnly()}};
@@ -948,6 +983,8 @@ const RS = (() => {
         if (!s) try { const d = JSON.parse(get(key(kind))); s = d && d.settings; } catch(err) {} }
       const d = cleanDisplay(kind, s); if (Object.keys(d).length) out[kind].display = d;
     }
+    const stored = {}; for (const [name, k] of Object.entries(LISTS)) { try { const v = JSON.parse(get(k)); if (v != null) stored[name] = v; } catch(err) {} }
+    Object.assign(out.bowtie, cleanLists(stored));   // lists never saved in this browser are left out (the page's defaults)
     return out;
   }
   // Check a loaded settings file. Returns {msg} when it can't be used, else what to apply.
@@ -961,11 +998,13 @@ const RS = (() => {
     }
     for (const kind of Object.keys(DISPLAY)) if (isObj(v[kind])) { const d = cleanDisplay(kind, v[kind].display); if (Object.keys(d).length) display[kind] = d; }
     if (isObj(v.general) && isBool(v.general.keepInTab)) keepInTab = v.general.keepInTab;
-    if (!prefs.length && !Object.keys(display).length && keepInTab === undefined) return {msg:'That settings file has no settings Risk Studio can use'};
-    return {prefs, display, keepInTab, groups};
+    const lists = cleanLists(v.bowtie);
+    if (!prefs.length && !Object.keys(display).length && keepInTab === undefined && !Object.keys(lists).length) return {msg:'That settings file has no settings Risk Studio can use'};
+    return {prefs, display, keepInTab, groups, lists};
   }
-  function applySettings(r, o){
+  function applySettings(r, o, mode){
     for (const [k, t] of r.prefs) put(k, t);
+    if (Object.keys(r.lists).length) put(PENDING_LISTS, JSON.stringify(Object.assign({mode:mode === 'replace' ? 'replace' : 'add'}, r.lists)));
     for (const [kind, d] of Object.entries(r.display)) {
       if (kind === cfg.page && o && o.display) o.display.apply(d);
       else put(PENDING + kind, JSON.stringify(d));   // the other page applies it to its open document when it next opens
@@ -1000,9 +1039,15 @@ const RS = (() => {
         if (pages.length) items.push(`Auto-save and the view choices remembered on the ${pages.join(', ')} page${pages.length > 1 ? 's' : ''}`);
         if (r.groups.has('general')) items.push('Whether descriptions open on Edit or Preview');
         if (r.keepInTab !== undefined && r.keepInTab !== tabOnly()) items.push(`Keep work in this tab only: <b>${r.keepInTab ? 'on' : 'off'}</b> (you'll be asked to confirm)`);
+        const L = r.lists, n = (c, one, many) => c + ' ' + (c === 1 ? one : many);
+        const lists = [L.owners && n(L.owners.length, 'owner', 'owners'), L.customApps && n(L.customApps.length, 'custom application', 'custom applications'),
+          L.hosting && `hosting choices for ${n(Object.keys(L.hosting).length, 'system', 'systems')}`].filter(Boolean);
+        if (lists.length) items.push(`Bowtie lists: ${lists.join(', ')}`);
         ask('Load these settings?', `<p>From <b>${e(f.name)}</b>:</p><ul>${items.map(x => '<li>' + x + '</li>').join('')}</ul>` +
+          (lists.length ? `<p><b>Add to my lists</b> keeps your owners, custom applications and hosting choices and adds the file's (for the same application or system, the file's wins). <b>Replace my lists</b> uses only the file's for each list it has; owners and applications used in the open bowtie stay.</p>` : '') +
           `<p class="hint">The page reloads to apply them. Your documents aren't changed apart from their display options. If you opened a file with File ▸ Open, open it again afterwards to keep saving to it.</p>`,
-          [{label:'Cancel'}, {label:'Load settings', primary:true, go:() => applySettings(r, o)}]);
+          lists.length ? [{label:'Cancel'}, {label:'Replace my lists', go:() => applySettings(r, o, 'replace')}, {label:'Add to my lists', primary:true, go:() => applySettings(r, o, 'add')}]
+            : [{label:'Cancel'}, {label:'Load settings', primary:true, go:() => applySettings(r, o)}]);
       });
     };
     inp.click();
@@ -1021,7 +1066,7 @@ const RS = (() => {
       `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
       `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
       `<h4 class="sethead">Settings file</h4><div class="setgrp"><div class="setbtns"><button id="setSaveFile">Save settings to a file…</button> <button id="setLoadFile">Load settings from a file…</button></div>` +
-      `<div class="hint setfilehint">Display options, auto-save, view choices and Keep work in this tab only, for all three pages. Your documents, owners and custom apps are not included.</div></div>` +
+      `<div class="hint setfilehint">Display options, auto-save, view choices, Keep work in this tab only, and your owners, custom applications and hosting choices, for all three pages. Your documents are not included.</div></div>` +
       (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
       '<button class="primary" id="setDone">Done</button>');
     const body = document.getElementById('mBody');
@@ -1065,7 +1110,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
@@ -3590,6 +3635,24 @@ function ownersList(){
 }
 function saveOwners(){ try { RS.store.setItem(OWNERS_KEY, JSON.stringify(ownersList())); } catch(e) {} }
 function addOwner(v){ v = cleanOwner(v); if (!v) return ''; const l = ownersList(); const hit = l.find(o => o.toLowerCase() === v.toLowerCase()); if (hit) return hit; l.push(v); l.sort((a, b) => a.localeCompare(b)); saveOwners(); return v; }
+// Owners, custom applications and hosting choices from a settings file (RS.takeLists(), already checked for shape), applied
+// with this page's own rules. 'add' keeps what is here and adds the file's (the file's wins for the same app or system);
+// 'replace' keeps only the file's, for each list the file has. Owners and apps the open bowtie uses come back as it loads.
+function applyLists(pl){
+  if (pl.owners) {
+    const l = pl.mode === 'replace' ? [] : ownersList().slice();
+    for (const o of pl.owners.map(cleanOwner).filter(Boolean)) if (!l.some(x => x.toLowerCase() === o.toLowerCase())) l.push(o);
+    l.sort((a, b) => a.localeCompare(b)); OWNERS = l; saveOwners();
+  }
+  if (pl.customApps) {
+    if (pl.mode === 'replace') customApps().map(a => a.id).forEach(unregisterApp);
+    pl.customApps.slice(0, 200).map(sanitizeApp).filter(Boolean).forEach(registerApp); saveCustomApps();
+  }
+  if (pl.hosting) {
+    const m = safeMap(pl.hosting, k => Object.prototype.hasOwnProperty.call(SYS, k), v => Object.prototype.hasOwnProperty.call(HOSTING_OPTS, v)) || {};
+    try { RS.store.setItem('bowtie-studio.hosting', JSON.stringify(pl.mode === 'replace' ? m : Object.assign(savedHosting(), m))); } catch(e) {}
+  }
+}
 function eachBarrier(d, fn){ for (const r of [...d.threats, ...d.consequences]) for (const b of r.barriers) { fn(b); for (const e of b.escalations) e.barriers.forEach(fn); } }
 function ownersInDiagram(d){ const s = new Set(); eachBarrier(d, b => { if (b.owner) s.add(b.owner); }); return [...s]; }
 function mergeDiagramOwners(d){ const l = ownersList(); let ch = false; for (const o of ownersInDiagram(d)) if (!l.some(x => x.toLowerCase() === o.toLowerCase())) { l.push(o); ch = true; } if (ch) { l.sort((a, b) => a.localeCompare(b)); saveOwners(); } }
@@ -5451,6 +5514,7 @@ $('#bFile').addEventListener('click', () => FILELINK.show());
 FILELINK.show();
 
 /* ============================== boot ============================== */
+{ const pl = RS.takeLists(); if (pl) { loadCustomApps(); applyLists(pl); } }   // from a settings file
 D = loadInitial();
 { const pd = RS.takeDisplay('bowtie'); if (pd) { D.settings = safeSettings(Object.assign({}, D.settings, pd)); persist(); } }   // from a settings file loaded on another page
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setArea(b.dataset.mode));
