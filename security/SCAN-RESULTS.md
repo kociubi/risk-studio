@@ -192,7 +192,9 @@ Settings files now also carry the Bowtie page's owners, custom applications and 
 | Add or Replace | The person picks one in the load question. Owners and apps used in the bowtie open on the page come back as it loads, so Replace never leaves a diagram with a missing app. |
 | Storage | The lists wait in `bowtie-studio.pendingLists` until the Bowtie page opens; the key follows the tab-only setting like the lists themselves and is removed when read. |
 
+ESLint scan (same tools; packages as installed for section 10): index.html 364, decision-tree.html 130, tabletop.html 132 findings, up 4 on each page from section 10. All four are detect-object-injection in `cleanLists()` and `settingsData()`: their keys come from the constant `LISTS` and `LIST_CHECK` tables or must match a lowercase pattern that can't start with `_` (so never `__proto__`), and the Bowtie page keeps only hosting keys that are its own systems. **No issue.**
+
 | Test | Result |
 |---|---|
 | test_settings_file | Save includes the three lists; Add merges with the default owners; Replace keeps only the file's lists; a file with markup in owner and app names, 700 owners, a built-in app id, `__proto__` ids and keys, an invalid color, and junk hosting values: **0 scripts executed** when the panel shows them, built-in HES unchanged, junk hosting dropped, no prototype pollution. **Pass.** |
-
+| Full suite | 66 of 66 over `http://127.0.0.1`. |
