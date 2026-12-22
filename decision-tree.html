@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DEKz/34X8mn9zZFSJZi7E+jrvm8Fb5DZQzALapUqYuQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F/s9/B0LOx9FDvlfe6ApRQzcKRbj3dhveY7/AIpTsSI='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -296,6 +296,8 @@ a.btn{text-decoration:none}
 #editSeg button.on[data-edit="1"]{background:#d97706;color:#fff;border-color:#d97706;font-weight:600}
 #editSeg button[data-edit="0"]:not(.on):hover{background:#e6f6f4}#editSeg button[data-edit="1"]:not(.on):hover{background:#fdf2e3}
 body.table-mode #bAddTree{display:none}
+.treelist .vlink .xdel{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 4px;font-size:14px}
+.treelist .vlink .xdel:hover{color:#b3261e}
 #treeSel{width:auto;max-width:260px;font-size:13px;padding:5px 8px}
 .badge.disr{color:#fff;border-color:transparent;background:var(--c)}
 .attrgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -433,6 +435,7 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
   <div class="fmenu" id="fileMenu"><button id="bFile" aria-haspopup="menu" aria-expanded="false" title="New, starter trees, open and save">File ▾</button>
     <div class="fpop" role="menu" hidden>
       <button id="bNew" class="edit-only" role="menuitem" title="New blank file">New blank file</button>
+      <button id="bDelTree" class="edit-only" role="menuitem" title="Delete the tree shown (Undo brings it back)">Delete this tree</button>
       <button id="bTemplates" class="edit-only" role="menuitem" title="Start a new file from a starter tree, or add one to this file">New from starter tree…</button>
       <div class="fsep edit-only"></div>
       <button id="bOpen" role="menuitem" title="Open a .json decision tree file">Open…</button>
@@ -579,7 +582,14 @@ const RS = (() => {
     w.updated = new Date().toISOString(); writeList(l);
   }
   // Save a page's document. In end-to-end mode, a full browser storage is reported once instead of failing silently.
+  // Set once this page has started reloading because another tab changed the mode or scenario: from then on it must not
+  // write its old documents (storage events for the new scenario's files can still arrive before the reload happens).
+  // The scenario this page loaded with: a write for any other scenario (the open one changed in another tab) is dropped.
+  let following = false;
+  const loadedId = (() => { try { const a = readList().active; return get(MODE_KEY) === 'e2e' && a ? a : ''; } catch(err) { return ''; } })();
+  const scenarioMoved = () => { try { const a = readList().active; return (get(MODE_KEY) === 'e2e' && a ? a : '') !== loadedId; } catch(err) { return false; } };
   function save(kind, json){
+    if (following || scenarioMoved()) { following = true; return true; }
     const ok = put(key(kind), json);
     if (!ok && !save.warned && cfg.toast) { save.warned = true; cfg.toast('Browser storage is full: save this scenario to a file and delete old scenarios'); }
     if (ok && isOn()) { clearTimeout(save.t); save.t = setTimeout(touch, 1500); }
@@ -771,7 +781,9 @@ const RS = (() => {
     }
     // Another tab changed the mode or the open scenario: follow it. Another page saved a document of this scenario: tell the page.
     window.addEventListener('storage', ev => {
-      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { markInternal(); location.reload(); return; }
+      if (following) return;
+      if (scenarioMoved()) { following = true; markInternal(); location.reload(); return; }
+      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { following = true; markInternal(); location.reload(); return; }
       if (ev.key === LIST_KEY) { renderBar(); return; }
       const w = isOn() ? active() : null; if (!w || !ev.key) return;
       for (const k of KINDS) if (k !== cfg.page && ev.key === wsKey(w.id, k)) { renderBar(); if (cfg.onExternal) cfg.onExternal(k); }
@@ -2321,8 +2333,8 @@ function treePanel(){
   bl += fText('Bowtie diagram note (file or title)', t.id, 'bowtie', t.bowtie);
   bl += `<div class="hint">On the Bowtie page, select a barrier, threat or consequence and click <b>Open in Decision trees</b> to see the actions and trees linked to it.</div>`;
   h += sec('btlink', 'Bowtie link', bl, D.btLink ? '<span class="cnt">linked</span>' : '');
-  h += sec('trees', 'Trees in this file', `<div class="treelist">` + D.trees.map(x => `<div class="vlink${x.id === t.id ? ' on' : ''}" data-tree="${esc(x.id)}">${esc(x.name)}<small>${x.side === 'prevention' ? 'Prevention' : 'Mitigation'}</small></div>`).join('') + `</div>` +
-    `<div class="actions"><button data-act="add-tree">+ Blank tree</button><button data-act="dup-tree">Duplicate</button>${D.trees.length > 1 ? '<button class="danger" data-act="del-tree">Delete tree</button>' : ''}</div>` +
+  h += sec('trees', 'Trees in this file', `<div class="treelist">` + D.trees.map(x => `<div class="vlink${x.id === t.id ? ' on' : ''}" data-tree="${esc(x.id)}">${esc(x.name)}<small>${x.side === 'prevention' ? 'Prevention' : 'Mitigation'}</small><button class="xdel edit-only" data-deltree="${esc(x.id)}" title="Delete this tree" aria-label="Delete tree ${esc(x.name)}">✕</button></div>`).join('') + `</div>` +
+    `<div class="actions"><button data-act="add-tree">+ Blank tree</button><button data-act="dup-tree">Duplicate</button><button class="danger" data-act="del-tree">Delete tree</button>${D.trees.length > 1 ? '<button class="danger" data-act="clear-trees">Delete all trees</button>' : ''}</div><div class="hint">Deleting a tree is undoable. Tabletop decision points that used it keep their question and show a warning until you pick another tree. The last tree is replaced by a blank one.</div>` +
     fText('File title', 'file', 'title', D.title), `<span class="cnt">${D.trees.length}</span>`);
   h += sec('show', 'Show', showFields(S));
   h += sec('key', 'How to read the boxes', keyHTML());
@@ -2703,7 +2715,7 @@ const HELP = {
 <li><b>Outcome</b> (green): an end state or a hand-off to the next phase or another tree.</li>
 <li>A dashed amber arrow is <b>if not possible</b>: a fallback that replaces the step before it, then the tree carries on from that step's next step.</li></ul>
 <h4>Build a tree</h4>
-<ul><li>The page opens with one blank tree. <b>File ▸ New from starter tree…</b> starts a new file from a starter tree built from CISA, NIST and NERC guidance; it replaces the open file, and asks first (Cancel, Save first or Replace) if that file has changes that are not saved to a file. Tick <b>Add the tree to the open file</b> in that dialog to add it as one more tree instead. <b>+ Tree</b> adds a blank one. A file can hold many trees that share one action library; switch between them with the drop-down in the toolbar.</li>
+<ul><li>The page opens with one blank tree. <b>File ▸ Delete this tree</b> or the ✕ on a row in the side panel's <b>Trees in this file</b> removes a tree; <b>Delete all trees</b> there clears the list. The last tree is replaced by a blank one, and Undo brings deleted trees back. Tabletop decision points that used a deleted tree show a warning until you pick another. <b>File ▸ New from starter tree…</b> starts a new file from a starter tree built from CISA, NIST and NERC guidance; it replaces the open file, and asks first (Cancel, Save first or Replace) if that file has changes that are not saved to a file. Tick <b>Add the tree to the open file</b> in that dialog to add it as one more tree instead. <b>+ Tree</b> adds a blank one. A file can hold many trees that share one action library; switch between them with the drop-down in the toolbar.</li>
 <li><b>Your own starter trees:</b> <b>File ▸ Save tree as template…</b> saves the tree shown, with its actions, as a reusable starter tree. In the Starter trees list, <b>Connect templates folder…</b> (Chrome and Edge) lists every template in a folder you choose; <b>Import template files…</b> works in any browser.</li>
 <li>Select a box and use the buttons at the top of the panel to add the next action, a decision, an outcome, an answer, or an <b>if not possible</b> fallback.</li>
 <li><b>+ Next action</b> and <b>+ Decision</b> insert right after the selected box, and the steps that came next move along after the new one (after a new decision they become its first answer). <b>+ Parallel action</b> starts a new branch after the selected box that runs at the same time as the next steps.</li>
@@ -2992,6 +3004,12 @@ function linkBowtie(raw, from){
   mutate(() => { D.btLink = snap; });
   toast('Linked bowtie “' + snap.title + '” ' + from);
 }
+// Delete one tree (by id). The last tree is replaced by a blank one, so the file always has a tree to show.
+function deleteTree(id){
+  const t = D.trees.find(x => x.id === id); if (!t) return;
+  mutate(() => { D.trees = D.trees.filter(x => x.id !== id); if (!D.trees.length) D.trees.push(blankTree()); if (!D.trees.some(x => x.id === D.cur)) D.cur = D.trees[0].id; sel = null; });
+  toast('Deleted "' + t.name + '" (Undo to restore)'); requestAnimationFrame(fit);
+}
 function doAct(act){
   if (act === 'bt-file') { $('#btFile').click(); return; }
   if (act === 'bt-unlink') { mutate(() => { D.btLink = null; }); toast('Bowtie unlinked (library links stay)'); return; }
@@ -2999,7 +3017,13 @@ function doAct(act){
   const f = findNode(sel);
   if (act === 'add-tree') { const t = blankTree(); mutate(() => { D.trees.push(t); D.cur = t.id; sel = null; }); requestAnimationFrame(fit); return; }
   if (act === 'dup-tree') { const t0 = tree(); const t = JSON.parse(JSON.stringify(t0)); t.id = uid(); t.key = newTreeKey(); t.name = t0.name + ' (copy)'; t.node = cloneNode(t0.node); mutate(() => { D.trees.push(t); D.cur = t.id; sel = null; }); return; }
-  if (act === 'del-tree') { if (D.trees.length < 2) return; const id = D.cur; mutate(() => { D.trees = D.trees.filter(t => t.id !== id); D.cur = D.trees[0].id; sel = null; }); toast('Deleted tree (Undo to restore)'); requestAnimationFrame(fit); return; }
+  if (act === 'del-tree') { deleteTree(D.cur); return; }
+  if (act === 'clear-trees') {
+    openModal('Delete all trees?', `<p>This removes all <b>${D.trees.length}</b> trees from <b>${esc(D.title || 'this file')}</b> and leaves one blank tree. Undo brings them back.</p>` + (RS.isOn() ? '<p class="hint">Tabletop decision points that use these trees will show a warning.</p>' : ''), '<button id="dtCancel">Cancel</button><button class="primary danger" id="dtGo">Delete all</button>');
+    $('#dtCancel').onclick = closeModal;
+    $('#dtGo').onclick = () => { closeModal(); const b = blankTree(); mutate(() => { D.trees = [b]; D.cur = b.id; sel = null; }); toast('Deleted all trees (Undo to restore)'); requestAnimationFrame(fit); };
+    return;
+  }
   if (!f) return;
   const n = f.node;
   if (act === 'add-action') return n.type === 'decision' ? addChild('action', 'answer', {answer:'Answer'}) : addChild('action', 'then', {insert:true});
@@ -3072,6 +3096,7 @@ panel.addEventListener('change', e => {
   if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || k === 'name' || k === 'side') { if (mode === 'table') render(); renderPanel(); }
 });
 panel.addEventListener('click', e => {
+  const del = e.target.closest('[data-deltree]'); if (del) { deleteTree(del.dataset.deltree); return; }
   const tr = e.target.closest('[data-tree]'); if (tr) { if (D.trees.some(t => t.id === tr.dataset.tree)) { D.cur = tr.dataset.tree; sel = null; commit(); requestAnimationFrame(fit); } return; }
   const g = e.target.closest('[data-goto]'); if (g) { select(g.dataset.goto); return; }
   const b = e.target.closest('[data-act]'); if (b) { doAct(b.dataset.act); return; }
@@ -3232,6 +3257,7 @@ $('#bNew').onclick = () => guardTrees(() => { mutate(() => { D = blankFile(); se
 $('#bTemplates').onclick = openTemplates;
 $('#bSaveTpl').onclick = openSaveTemplate;
 $('#bAddTree').onclick = () => doAct('add-tree');
+$('#bDelTree').onclick = () => doAct('del-tree');
 $('#treeSel').onchange = e => { if (D.trees.some(t => t.id === e.target.value)) { D.cur = e.target.value; sel = null; commit(); requestAnimationFrame(fit); } };
 $('#bOpen').onclick = () => guardTrees(() => FILELINK.open());
 $('#bUndo').onclick = undo;
