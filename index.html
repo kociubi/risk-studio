@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-amMNKBz2pypM85tEOGFGgukL2SN1wuA70egc0n+d5xU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wPcY5Bkxu5xZxqqvRMKn0ZcPUBzcwvprZVWnyQZ6Qz8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -548,7 +548,14 @@ const RS = (() => {
     w.updated = new Date().toISOString(); writeList(l);
   }
   // Save a page's document. In end-to-end mode, a full browser storage is reported once instead of failing silently.
+  // Set once this page has started reloading because another tab changed the mode or scenario: from then on it must not
+  // write its old documents (storage events for the new scenario's files can still arrive before the reload happens).
+  // The scenario this page loaded with: a write for any other scenario (the open one changed in another tab) is dropped.
+  let following = false;
+  const loadedId = (() => { try { const a = readList().active; return get(MODE_KEY) === 'e2e' && a ? a : ''; } catch(err) { return ''; } })();
+  const scenarioMoved = () => { try { const a = readList().active; return (get(MODE_KEY) === 'e2e' && a ? a : '') !== loadedId; } catch(err) { return false; } };
   function save(kind, json){
+    if (following || scenarioMoved()) { following = true; return true; }
     const ok = put(key(kind), json);
     if (!ok && !save.warned && cfg.toast) { save.warned = true; cfg.toast('Browser storage is full: save this scenario to a file and delete old scenarios'); }
     if (ok && isOn()) { clearTimeout(save.t); save.t = setTimeout(touch, 1500); }
@@ -740,7 +747,9 @@ const RS = (() => {
     }
     // Another tab changed the mode or the open scenario: follow it. Another page saved a document of this scenario: tell the page.
     window.addEventListener('storage', ev => {
-      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { markInternal(); location.reload(); return; }
+      if (following) return;
+      if (scenarioMoved()) { following = true; markInternal(); location.reload(); return; }
+      if (ev.key === MODE_KEY || (ev.key === LIST_KEY && (() => { try { return JSON.parse(ev.oldValue || '{}').active !== JSON.parse(ev.newValue || '{}').active; } catch(err) { return true; } })())) { following = true; markInternal(); location.reload(); return; }
       if (ev.key === LIST_KEY) { renderBar(); return; }
       const w = isOn() ? active() : null; if (!w || !ev.key) return;
       for (const k of KINDS) if (k !== cfg.page && ev.key === wsKey(w.id, k)) { renderBar(); if (cfg.onExternal) cfg.onExternal(k); }
