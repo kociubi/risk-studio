@@ -70,7 +70,7 @@ async def main():
         print('saved', dl.suggested_filename, json.dumps(data, sort_keys=True)[:400])
         assert dl.suggested_filename == 'risk-studio.settings.json'
         assert data['format'] == 'risk-studio-settings' and data['version'] == 1
-        assert set(data) <= {'format', 'version', 'saved', 'general', 'bowtie', 'trees', 'tabletop'}, set(data)
+        assert set(data) <= {'format', 'version', 'appVersion', 'saved', 'general', 'bowtie', 'trees', 'tabletop'}, set(data)
         bt, tr, tt = data['bowtie'], data['trees'], data['tabletop']
         assert bt['display']['theme'] == theme and bt['display']['showCodes'] is True and bt['display']['showOwner'] is False
         assert bt['area'] == 'tview' and bt['panel'] == 'collapsed' and bt['autoSave'] is True

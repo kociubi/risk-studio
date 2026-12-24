@@ -1,0 +1,14 @@
+# Changelog
+
+Risk Studio uses [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+- MAJOR: a change that stops older saved files or custom templates from opening.
+- MINOR: new features, templates or library content.
+- PATCH: bug fixes and wording.
+
+The version and its release date are set in one place, `VERSION` and `RELEASE_DATE` in `shared/workspace.js`. To release: change it, add an entry below, run `python tools/sync_shared.py`, and tag the commit `vX.Y.Z`. The version is separate from the `version` number inside saved files, which is the file format and changes only when the format does.
+
+## 0.9.0 - 2026-12-24
+
+
+First numbered version. Adds **File ▸ About Risk Studio…** (version, release date, copyright, links to the repository and license) on all three pages. Saved files (bowtie, decision trees, tabletop, scenario, settings and template files) now also record `appVersion`, the app version that wrote them; older files without it still open. The LICENSE copyright line now names Ben Kociubinski. Everything built before this (bowtie, decision trees, tabletop planner, end-to-end scenarios, AI edition) is part of this baseline. Starting below 1.0.0 is deliberate: 1.0.0 will mark the point where the saved-file formats are considered stable.

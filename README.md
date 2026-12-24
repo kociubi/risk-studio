@@ -955,6 +955,10 @@ The pages have no dependencies and no network access. Each page's Content Securi
 - How it is built (pages, data, storage, links, exports, security, tests, with diagrams): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Design notes for the decision tree page: [docs/decision-tree-notes.md](docs/decision-tree-notes.md).
 
+## Version
+
+Risk Studio uses semantic versioning. The current version is in **File ▸ About Risk Studio…** and set in one place (`VERSION` in `shared/workspace.js`); see [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
