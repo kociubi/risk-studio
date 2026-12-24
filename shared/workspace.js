@@ -8,6 +8,10 @@
 // trees and the tabletop always follow that scenario's bowtie, and a bar under the header shows which scenario is open.
 // Nothing here trusts what it reads: every page still runs its own normalize() on the documents it loads.
 const RS = (() => {
+  // The one place the app's version lives (semantic versioning, MAJOR.MINOR.PATCH). Bump it here, add a CHANGELOG.md entry,
+  // then run tools/sync_shared.py. It is the app's version only: saved files have their own `version` (file format) field.
+  const VERSION = '0.9.0', RELEASE_DATE = '2026-12-24';   // RELEASE_DATE is the day this version was released (YYYY-MM-DD), not today's date
+  const REPO_URL = 'https://github.com/kociubi/risk-studio', LICENSE_URL = REPO_URL + '/blob/main/LICENSE';
   const MODE_KEY = 'riskstudio.mode', LIST_KEY = 'riskstudio.workspaces';
   const LEGACY = {bowtie:'bowtie-studio.v1', trees:'decision-trees.v1', tabletop:'tabletop.v1'};
   const KINDS = ['bowtie', 'trees', 'tabletop'];
@@ -183,7 +187,7 @@ const RS = (() => {
   /* ----- scenario files: one JSON file with all three documents ----- */
   function bundle(){
     const w = active(); if (!w) return null;
-    const out = {format:'risk-studio-scenario', version:1, name:w.name, seed:w.seed, saved:new Date().toISOString()};
+    const out = {format:'risk-studio-scenario', version:1, appVersion:VERSION, name:w.name, seed:w.seed, saved:new Date().toISOString()};
     for (const k of KINDS) { try { out[k] = JSON.parse(get(wsKey(w.id, k))); } catch(err) { out[k] = null; } }
     return out;
   }
@@ -284,6 +288,7 @@ const RS = (() => {
     const rb = document.getElementById('bRestoreLast'); if (rb) rb.style.display = hasLast() ? '' : 'none';
     const bar = document.getElementById('wsbar'), mb = document.getElementById('bWsMode');
     if (mb) mb.onclick = chooseMode;
+    const ab = document.getElementById('bAbout'); if (ab) ab.addEventListener('click', openAbout);
     if (bar) {
       bar.addEventListener('change', ev => { if (ev.target.id === 'wsSel') switchTo(ev.target.value); });
       bar.addEventListener('click', ev => {
@@ -368,6 +373,7 @@ const RS = (() => {
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
 <ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li>
+<li><b>File ▸ About Risk Studio…</b> shows the version (semantic versioning, <code>MAJOR.MINOR.PATCH</code>), the copyright, and links to the source code and the license. Files you save also record the app version that wrote them (<code>appVersion</code>), next to their own format number. Older files without it still open.</li>
 <li><b>Save settings to a file…</b> writes one file (<code>risk-studio.settings.json</code>) with your settings for all three pages: the display options of the bowtie and the decision trees, auto-save, the view each page remembers (Diagram, Table or Present, the side panel, open sections, table options), whether descriptions open on Edit or Preview, <b>Keep work in this tab only</b>, and the Bowtie page's lists: your owners, your custom applications and the hosting choices from the guided builder. It holds none of your documents.</li>
 <li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. When the file has owners, custom applications or hosting choices, choose <b>Add to my lists</b> (keeps yours and adds the file's; for the same application or system, the file's wins) or <b>Replace my lists</b> (uses only the file's, for each list the file has). Owners and applications used in the bowtie you have open stay either way. The lists take effect the next time the Bowtie page opens. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li></ul>
 <h4>Opening files</h4>
@@ -529,7 +535,7 @@ const RS = (() => {
   }
   // o.display, on the Bowtie and Decision trees pages: {get() → the open document's display options, apply(options)}.
   function settingsData(o){
-    const out = {format:SETTINGS_FORMAT, version:SETTINGS_VERSION, saved:new Date().toISOString(), general:{keepInTab:tabOnly()}};
+    const out = {format:SETTINGS_FORMAT, version:SETTINGS_VERSION, appVersion:VERSION, saved:new Date().toISOString(), general:{keepInTab:tabOnly()}};
     for (const [group, fields] of Object.entries(PREFS)) {
       const g = out[group] = out[group] || {};
       for (const [name, [k, ok, [, from]]] of Object.entries(fields)) { const t = get(k); if (t == null) continue; const v = from(t); if (v !== undefined && ok(v)) g[name] = v; }
@@ -643,6 +649,21 @@ const RS = (() => {
     if (done) done.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); });
     if (body) body.scrollTop = 0;
   }
+  // File ▸ About Risk Studio…: version, copyright, and links to the repository and its license file.
+  const fmtDate = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return m ? M[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : d; };
+  function openAbout(){
+    if (!cfg.openModal) return;
+    const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+    cfg.openModal('About Risk Studio',
+      `<p><b>Risk Studio</b> version <b id="aboutVer">${e(VERSION)}</b>, released <span id="aboutDate">${e(fmtDate(RELEASE_DATE))}</span></p>` +
+      `<p>Bowtie diagrams, decision trees and tabletop exercise plans that run locally in your browser.</p>` +
+      `<p id="aboutCopy">Copyright 2026 Ben Kociubinski</p>` +
+      `<ul><li>Source code: ${link(REPO_URL, 'github.com/kociubi/risk-studio')}</li><li>${link(LICENSE_URL, 'License')} (the LICENSE file in the repository)</li></ul>`,
+      '<button class="primary" id="aboutDone">Close</button>');
+    const d = document.getElementById('aboutDone');
+    if (d) { d.addEventListener('click', () => { if (cfg.closeModal) cfg.closeModal(); }); d.focus(); }
+  }
   // A browser that already holds Risk Studio work from before tab-only storage became the default: ask once per tab
   // whether to move that work into this tab, until the person decides. Ask me later keeps using the browser's storage.
   function askToMove(){
@@ -668,5 +689,5 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
