@@ -94,7 +94,7 @@ Back to [all journeys](README.md).
 1. Edit the bowtie: rename a threat, change a barrier, save the file.
 2. On the Decision trees page, use the bowtie open on the Bowtie page again, or **Link a bowtie file…** with the updated file.
 
-**Result:** links follow stable keys, so renamed items stay linked (older files get their keys restored). How a tree shows a root or barrier that was deleted from the bowtie is to be confirmed in the checking phase.
+**Result:** links follow stable keys, so renamed items stay linked (older files get their keys restored). A barrier link that is no longer in the linked bowtie shows on its action as not found (or as in the Bowtie library only), and a root that is no longer in the bowtie or the library shows as not linked in the tree panel.
 
 ## L10 Go from a tree back to its bowtie item
 
@@ -127,7 +127,7 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 **Intended flow:**
 
 1. On the Bowtie page, select a barrier whose use involves a decision, made by a person or automated on criteria.
-2. In the panel's decision tree section, start its tree: blank, from a starter or barrier template, from the builder (D3) or with AI.
+2. In the panel's decision tree section, or from the barrier's right-click menu, start its tree: blank, from a starter or barrier template, from the builder (D3) or with AI.
 3. The Decision trees page opens with the new tree, linked to the barrier and, through it, to its threat or consequence and the top event.
 4. Build the decision: the criteria, the evidence needed and, when a person decides, who approves (with the library action's ratings as the default).
 
