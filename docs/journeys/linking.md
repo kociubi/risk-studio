@@ -98,16 +98,12 @@ Back to [all journeys](README.md).
 
 ## L10 Go from a tree back to its bowtie item
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Works** · Tests: `test_barrier_tree_context`
 
-**Today:** nothing links from a tree's root, or from an action's barriers, back to the Bowtie page.
+1. On the Decision trees page, with a bowtie linked, use **Open in Bowtie ↗** in the tree panel's bowtie setting, the **↗** beside each linked barrier on an action, or **Open in Bowtie** on an action in View.
+2. The Bowtie page opens with that box selected and in view. If the item is not in the bowtie open there, the page says so.
 
-**Intended flow:**
-
-1. On the Decision trees page, the tree panel and each action's barrier list show **Open in Bowtie**.
-2. The Bowtie page opens with that item selected (asking first if a different bowtie with unsaved changes is open).
-
-**Result:** links that work both ways.
+**Result:** links work both ways between a tree and its bowtie.
 
 ## Barrier-first trees (target model)
 
@@ -122,16 +118,16 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 
 ## L11 Create a tree from a barrier
 
-**Risk profiler · Target** · Tests: none
+**Risk profiler · Partly** · Tests: `test_barrier_trees`
 
-**Intended flow:**
+1. On the Bowtie page, in Edit, select a barrier whose use involves a decision, made by a person or automated on criteria.
+2. Use **+ New decision tree** in the panel's "Decision tree for this barrier" section, or right-click the barrier and choose **New decision tree**. If the barrier already has a tree, that tree opens instead.
+3. The Decision trees page opens with a first draft, linked to the barrier (its **Starts from** is set to a barrier): a situation, the decision "Are the criteria for using it met?", the barrier's library action on Yes, and an outcome on each branch. Undo removes it.
+4. Build the decision from there.
 
-1. On the Bowtie page, select a barrier whose use involves a decision, made by a person or automated on criteria.
-2. In the panel's decision tree section, or from the barrier's right-click menu, start its tree: blank, from a starter or barrier template, from the builder (D3) or with AI.
-3. The Decision trees page opens with the new tree, linked to the barrier and, through it, to its threat or consequence and the top event.
-4. Build the decision: the criteria, the evidence needed and, when a person decides, who approves (with the library action's ratings as the default).
+**Result:** the barrier has its decision tree, and the bowtie shows a tree mark on its box.
 
-**Result:** the barrier has its decision tree, and the bowtie shows that it has one.
+**Not yet:** starting from a barrier template, the builder (D3) or AI, and decision fields for the criteria, the evidence needed and the approver.
 
 ## L12 Create a tree from an escalation factor
 
@@ -143,23 +139,20 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 
 ## L13 Open a barrier's tree from the bowtie
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Works** · Tests: `test_barrier_trees`
 
-**Intended flow:**
-
-1. On the Bowtie page, a barrier with a tree shows a mark on its box.
-2. Select it: the panel names the tree; one click opens it on the Decision trees page (in View for a stakeholder).
+1. On the Bowtie page, a barrier with a tree shows a small tree mark on its box.
+2. Select it, or right-click it, and choose **Open decision tree**. This works in View too, so a stakeholder can open it.
 
 **Result:** from any barrier, the decision process for using it is one click away.
 
 ## L14 See a barrier tree in its bowtie context
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Works** · Tests: `test_barrier_tree_context`
 
-**Intended flow:**
-
-1. On the Decision trees page, the tree's panel shows the barrier it starts from, the barrier's threat or consequence and severity, and the top event.
-2. **Open in Bowtie** goes back to the barrier (L10).
+1. On the Decision trees page, with a bowtie linked, the tree panel (in Edit and View) shows the barrier, its threat with likelihood or its consequence with severity, the worst consequence for a prevention-side tree, and the top event.
+2. Walk through shows the same at the top, and the exported decision log starts with it.
+3. **Open in Bowtie ↗** goes back to the barrier (L10).
 
 **Result:** whoever is making the decision sees what is at stake.
 
