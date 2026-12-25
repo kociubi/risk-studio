@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+Agh9MjxPnAeho0alCKvseQUFfWXyqH6hGjnlzS4uis='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rcagYWRyxPQnxkEPmjr4zmZ3e5qvm7LnZFD+LlgcWNs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -857,7 +857,7 @@ const RS = (() => {
 <h4>Working end to end</h4>
 <ul><li><b>The bowtie is the entry point.</b> Start a scenario on the Bowtie page: <b>Scenario ▾ ▸ New scenario…</b>, <b>File ▸ New blank scenario</b> (a blank bowtie with empty trees and tabletop), a template, the guided builder, or opening a bowtie file. A bowtie about another top event asks whether to start a new scenario or replace this scenario's bowtie.</li>
 <li>The purple bar under the header names the scenario and links the three pages in order: <b>1 Bowtie → 2 Decision trees → 3 Tabletop</b>, each with a short summary. A filled number means that page has content.</li>
-<li><b>Decision trees</b> always link the scenario's bowtie. The first time you open them, they are built for you: the set's trees for an end-to-end set, otherwise the starter trees whose root is a threat or consequence in the bowtie.</li>
+<li><b>Decision trees</b> always link the scenario's bowtie. The first time you open them, they are built for you: the set's trees for an end-to-end set, otherwise the starter trees whose root is a threat or consequence in the bowtie, then a barrier starter tree for each barrier in the bowtie that has one, linked to that barrier.</li>
 <li><b>Tabletop</b> always uses the scenario's bowtie and trees. The first time you open it, the exercise is built for you: the set's ready-made exercise, otherwise a draft with objectives, roles, modules, draft injects along the threat path, decision points from the trees and return-to-operations gates. Change the bowtie or trees and the exercise follows; the threat path, barrier play states and decision point links are kept by key.</li>
 <li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor inject, a decision on the vendor connection and a vendor assurance gate; a cloud-hosted one adds a cloud tenant inject.</li>
 <li><b>End-to-end sets</b> are marked in the Bowtie page's templates: cybersecurity, AMI, AMI 2.0, grid modernization and data platform scenarios, each with its bowtie, decision trees and a ready-made exercise. <b>Start end-to-end →</b> on a set card starts it as a new scenario; a set with systems to host opens the guided builder first, which says so and starts the scenario with <b>Create bowtie and start scenario</b>.</li></ul>
@@ -1638,7 +1638,15 @@ const LIB = {
   agg_disconnect:['Disconnect the aggregator or OEM cloud interface', 'contain', 'network', '3', 'm15', 'effort', 'none', 'high', 'S', 'exec', 'full', 'RS.MI-01', 'Cut the interface the aggregator or device-maker cloud uses to send setpoints. Enrolled devices stop taking part in programs until it is restored.'],
   der_settings_check:['Verify inverter settings against the interconnection record', 'investigate', 'application', '1', 'd1', 'instant', 'none', 'low', 'M', 'responder', 'full', 'ID.AM-08', 'Read back trip, ride-through and volt/VAR settings from a sample of inverters and compare them with the approved interconnection settings.'],
   dr_alt_path:  ['Dispatch through the alternate path (direct load control, AMI or a second vendor)', 'recover', 'application', '2', 'h1', 'instant', 'none', 'low', 'M', 'manager', 'partial', 'RC.RP-02', 'Send the event by a path that does not depend on the failed platform. It usually reaches fewer devices.'],
-  emergency_dr: ['Ask the system operator for emergency measures', 'recover', 'communications', '3', 'h1', 'instant', 'none', 'low', 'S', 'exec_reg', 'partial', 'RC.CO-03', 'Coordinate emergency measures with the system or market operator: voltage reduction, interruptible tariffs, a public conservation appeal.']
+  emergency_dr: ['Ask the system operator for emergency measures', 'recover', 'communications', '3', 'h1', 'instant', 'none', 'low', 'S', 'exec_reg', 'partial', 'RC.CO-03', 'Coordinate emergency measures with the system or market operator: voltage reduction, interruptible tariffs, a public conservation appeal.'],
+  // Actions used by the barrier decision trees (TEMPLATES, category "Barrier decisions")
+  holding_stmt: ['Prepare and approve a holding statement', 'notify', 'communications', '1', 'h1', 'instant', 'none', 'low', 'S', 'exec', 'partial', 'RS.CO-02', 'Write a short statement that says what is known, what is being done and when the next update comes. Legal and the incident lead approve it before anyone uses it.'],
+  privileged_ir: ['Run the investigation under legal privilege', 'investigate', 'data', '1', 'h4', 'instant', 'none', 'low', 'S', 'exec_reg', 'full', 'GV.OC-03', 'Counsel engages the forensic firm and directs the work, so reports and findings are protected where the law allows. Agree this before outside investigators start.'],
+  reg_report: ['File the required regulatory reports', 'notify', 'communications', '1', 'd1', 'instant', 'none', 'low', 'S', 'exec_reg', 'full', 'RS.CO-02', 'Check each threshold that may apply (for example DOE OE-417, NERC EOP-004 and CIP-008, the state commission and breach laws), note each deadline, and file. Compliance and legal approve the wording.'],
+  hold_approve: ['Get the billing manager to approve a bulk bill hold', 'contain', 'application', '2', 'h1', 'instant', 'none', 'low', 'S', 'manager', 'full', 'RS.MI', 'A hold over the agreed limit delays revenue, so the billing manager approves the account list, the reason and the date the hold will be reviewed.'],
+  emerg_change: ['Approve it as an emergency change', 'contain', 'application', '2', 'h1', 'effort', 'none', 'low', 'S', 'manager', 'full', 'PR.PS-01', 'The change board chair or a named delegate approves the change outside the normal window. Record the reason, the test done and the rollback plan, and review the change at the next board meeting.'],
+  cmd_release: ['Release the command in batches after a second approval', 'contain', 'application', '2', 'm15', 'effort', 'none', 'low', 'S', 'lead', 'full', 'PR.AA-05', 'A second authorized person checks the meter list, the command and the business reason, then the command goes out in small batches while results are watched.'],
+  insurer_notify: ['Notify the cyber insurer and use its approved vendors', 'notify', 'communications', '1', 'd1', 'instant', 'none', 'low', 'S', 'exec', 'full', 'GV.RM', 'Most policies require prompt notice and approval before you hire forensics, counsel or negotiators, or pay a ransom. Check the policy deadline and keep a record of costs.'],
 };
 // Bowtie library keys and labels (from index.html), so trees and actions can link to bowtie items
 // even before a bowtie file is linked. A key stays the same every time a bowtie template is loaded.
@@ -1670,7 +1678,8 @@ const LIB_LINKS = {
   fw_inventory:['u_asset_registry'], fw_verify:['u_fw_signing'], fw_quarantine:['u_fw_halt'], carrier_check:['u_carrier_sla', 'u_backhaul_monitor'], collector_dispatch:['u_spares'], backfill:['u_backfill', 'u_meter_storage'],
   bill_hold:['u_billing_hold'], meter_config_audit:['u_config_audit'], data_reconcile:['u_hes_mdms_recon'], rebill:['u_revenue_recovery'],
   app_kill:['u_di_kill'], app_revoke:['u_di_signed_deploy'], app_uninstall:['u_di_rollback'], field_lock:['u_field_creds'], optical_rotate:['u_optical_pw_rotation'], readback_fix:['u_readback'],
-  der_suspend:['u_gm_der_curtail', 'u_gm_der_fallback_settings'], agg_disconnect:['u_gm_aggregator_reqs'], der_settings_check:['u_gm_settings_verify'], dr_alt_path:['u_gm_multi_path'], emergency_dr:['u_gm_emergency_ops']
+  der_suspend:['u_gm_der_curtail', 'u_gm_der_fallback_settings'], agg_disconnect:['u_gm_aggregator_reqs'], der_settings_check:['u_gm_settings_verify'], dr_alt_path:['u_gm_multi_path'], emergency_dr:['u_gm_emergency_ops'],
+  holding_stmt:['comms_plan'], privileged_ir:['legal', 'ir_retainer'], reg_report:['u_reg_report'], hold_approve:['u_billing_hold'], emerg_change:['change_mgmt'], cmd_release:['u_cmd_approval'], insurer_notify:['insurance'],
 };
 function libAction(key){
   const v = LIB[key]; const a = mkAction(v[0]);
@@ -1941,8 +1950,139 @@ const TEMPLATES = [
         ans('Yes', A('dr_alt_path', A('notify_ops', O('Peak managed: review platform resilience')))),
         ans('No', A('notify_ops', A('emergency_dr', A('cust_comms', O('Peak managed with emergency measures: review the DR portfolio'))))))))}
 ];
+// Barrier decision trees: each one walks through the decision to USE a barrier that is not automatic (its criteria,
+// how severe the situation is, and who approves). start:'barrier' with rootKey = the barrier's Bowtie library key;
+// keys lists other library barriers the same decision fits (the first one found in a linked bowtie is used). They reuse
+// the starter actions, so an action has the same ratings in every tree.
+const BARRIER_TEMPLATES = [
+  {id:'b_comms_plan', name:'Activate crisis communications', side:'mitigation', domain:'cyber', rootKey:'comms_plan',
+    src:'NIST SP 800-61 Rev. 3', desc:'Decide when to speak publicly about an incident and who approves the words. Severity sets the pace: a customer-facing outage needs a statement within hours, a contained internal event may need none.\n\nSource: ' + SRC.nist,
+    spec:TRG('Incident that customers, partners, media or regulators may notice',
+      Q('How severe is the impact on customers or partners?',
+        ans('Severe or widely visible', A('holding_stmt', Q('Have legal and the incident lead approved the statement?',
+          ans('Yes', A('status_page', A('warn', O('Statement out: update at the times promised')))),
+          ans('No', O('Do not publish yet: get the approval, keep the call center on the approved lines'))))),
+        ans('Limited or internal', A('holding_stmt', O('Keep the statement ready and check the decision at each update'))),
+        ans('None yet', O('No statement: check again if the impact grows'))))},
+  {id:'b_legal', name:'Engage legal counsel and regulator liaison', side:'mitigation', domain:'cyber', rootKey:'legal',
+    src:'NIST SP 800-61 Rev. 3', desc:'Decide when an incident needs counsel, and whether the investigation should run under legal privilege. Bring counsel in before outside investigators start.\n\nSource: ' + SRC.nist,
+    spec:TRG('Incident that may involve personal data, regulated systems, contracts or law enforcement',
+      Q('Could it create legal, regulatory or contract obligations?',
+        ans('Yes or not sure', A('legal_review', Q('Will outside investigators or a written report be needed?',
+          ans('Yes', A('privileged_ir', O('Counsel engaged: investigation under privilege'))),
+          ans('No', O('Counsel engaged: keep them on the bridge for decisions'))))),
+        ans('No', O('Record why counsel is not needed and review if the facts change'))))},
+  {id:'b_reg_report', name:'Regulatory reporting decision', side:'mitigation', domain:'outage', rootKey:'u_reg_report',
+    src:'NERC EOP-004-4, DOE OE-417', desc:'Decide whether an event must be reported, to whom and by when. The shortest deadline sets the pace, so check thresholds early even while the facts are still coming in.\n\nSources: NERC EOP-004-4, DOE Form OE-417, state commission rules',
+    spec:TRG('Event affecting reliability, customers, customer data or a regulated system',
+      Q('Does it meet a reporting threshold (OE-417, EOP-004, CIP-008, state commission, breach law)?',
+        ans('Yes', A('reg_report', O('Reported within the deadline: track follow-up questions'))),
+        ans('Not sure', A('legal_review', Q('Will the earliest deadline pass before the facts are known?',
+          ans('Yes', A('reg_report', O('Filed an initial report: update it as facts are confirmed'))),
+          ans('No', O('Decide before the earliest deadline once scope is known'))))),
+        ans('No', O('Record which thresholds were checked and why none applies'))))},
+  {id:'b_customer_comms', name:'Customer communications', side:'mitigation', domain:'outage', rootKey:'u_customer_comms',
+    src:'Utility customer communications practice', desc:'Decide when and how to tell customers, and who to reach first. Medical-need and vulnerable customers come before general messaging.',
+    spec:TRG('Customers affected by wrong bills, lost reads, disconnects or outages',
+      Q('Are medical-need or vulnerable customers affected?',
+        ans('Yes', A('medical_first', A('cust_comms', O('Priority customers reached and general messaging out')))),
+        ans('No', Q('Are more customers affected than the call center can handle without scripts?',
+          ans('Yes', A('cust_comms', O('Messaging and call center scripts out: update as it changes'))),
+          ans('No', O('Handle case by case: brief the call center')))),
+        ans('Not known yet', A('cust_comms', O('Call center briefed: check the affected list again')))))},
+  {id:'b_billing_hold', name:'Hold affected bills', side:'mitigation', domain:'outage', rootKey:'u_billing_hold',
+    src:'Utility billing practice', desc:'Decide whether to stop bills that may be wrong before they go out. A hold protects customers but delays revenue, so large holds need the billing manager.',
+    spec:TRG('Meter data or billing errors suspected before a billing run',
+      Q('Will bills go out with data that may be wrong?',
+        ans('Yes', Q('Is the number of accounts above the hold approval limit?',
+          ans('Yes', A('hold_approve', A('bill_hold', O('Bills held: review on the agreed date')))),
+          ans('No', A('bill_hold', O('Bills held: review on the agreed date'))))),
+        ans('No', O('No hold: correct any errors in the next cycle'))))},
+  {id:'b_grid_coord', name:'Coordinate with the grid control room', side:'mitigation', domain:'outage', rootKey:'u_grid_coord',
+    src:'Utility operations practice', desc:'Decide when an AMI or field action needs the control room first. Moving a lot of load at once (bulk reconnects, demand response, DER changes) can upset feeders.',
+    spec:TRG('Planned action that may change load quickly (bulk reconnect, disconnect, demand response, DER)',
+      Q('Will one step move more load than the agreed limit?',
+        ans('Yes', A('grid_coord', Q('Does the control room approve the batch plan?',
+          ans('Yes', O('Go ahead with the approved batches and report progress')),
+          ans('No', O('Rework the batch sizes or timing with the control room'))))),
+        ans('No', O('Go ahead within limits and keep the control room informed'))))},
+  {id:'b_breach_notify', name:'Breach notification decision', side:'mitigation', domain:'cyber', rootKey:'breach_notify', keys:['dp_notification_playbook', 'u_privacy_response'],
+    src:'NIST SP 800-61 Rev. 3, state breach laws', desc:'Decide whether people, regulators or partners must be told that their data was exposed. Legal approves the decision and the notice.\n\nSource: ' + SRC.nist,
+    spec:TRG('Personal or customer data may have been exposed',
+      A('classify', Q('Was personal data accessed or taken by someone not allowed to?',
+        ans('Yes', Q('Does a notification law, rule or contract apply?',
+          ans('Yes', A('legal_review', A('notify_people', O('Notified within the legal deadline')))),
+          ans('No', O('Record the assessment and what was checked')))),
+        ans('Not sure', A('access_review', O('Decide before the earliest deadline once access is known'))),
+        ans('No', O('Record the assessment and close')))))},
+  {id:'b_change_mgmt', name:'Emergency change approval', side:'prevention', domain:'cyber', rootKey:'change_mgmt',
+    src:'NIST SP 800-53 CM-3', desc:'Decide whether an urgent change can skip the normal change window. Waiting has a risk too, so the severity of leaving it open decides.\n\nSource: NIST SP 800-53 CM-3 configuration change control',
+    spec:TRG('Urgent change requested outside the normal change window',
+      Q('Does waiting leave a severe risk open (active exploit, outage, safety)?',
+        ans('Yes', Q('Is there a tested rollback plan?',
+          ans('Yes', A('emerg_change', O('Change made: review it at the next change board'))),
+          ans('No', O('Approve only a smaller change or once a rollback plan exists')))),
+        ans('No', O('Schedule it in the normal change window'))))},
+  {id:'b_cmd_approval', name:'Approve a bulk meter command', side:'prevention', domain:'outage', rootKey:'u_cmd_approval',
+    src:'Utility AMI operations practice', desc:'Decide whether a bulk command (disconnect, reconnect, firmware, settings) can go out. Above the limit, a second authorized person checks it first.',
+    spec:TRG('Request to send a command to many meters at once',
+      Q('Is the meter count above the two-person limit?',
+        ans('Yes', Q('Has a second authorized person checked the list, the command and the reason?',
+          ans('Yes', Q('Does the list include medical-need accounts or an area under a disconnect moratorium?',
+            ans('Yes', O('Remove those accounts, then check again')),
+            ans('No', A('cmd_release', O('Command sent: watch the results'))))),
+          ans('No', O('Do not send: return it to the requester')))),
+        ans('No', O('Send under normal controls'))))},
+  {id:'b_insurance', name:'Notify the cyber insurer', side:'mitigation', domain:'cyber', rootKey:'insurance',
+    src:'Cyber insurance practice', desc:'Decide when to give notice under the cyber policy. Late notice can put cover at risk, and many policies require approval before you hire vendors or pay a ransom.',
+    spec:TRG('Cyber incident that may lead to costs, claims or a ransom demand',
+      Q('Could costs pass the deductible or bring claims from others?',
+        ans('Yes or not sure', A('insurer_notify', O('Notice given: use approved vendors and keep cost records'))),
+        ans('No', O('Record the decision and notify if costs grow'))))},
+  {id:'b_ir_retainer', name:'Call in the IR retainer', side:'mitigation', domain:'cyber', rootKey:'ir_retainer',
+    src:'NIST SP 800-61 Rev. 3', desc:'Decide when to bring in outside incident responders. Counsel and the insurer often need to approve the firm first.\n\nSource: ' + SRC.nist,
+    spec:TRG('Confirmed or suspected compromise',
+      Q('Is it beyond what the team can contain with confidence (several systems, unknown entry, ransomware)?',
+        ans('Yes', Q('Have counsel and the insurer approved the firm?',
+          ans('Yes', A('forensics', O('Retainer engaged: agree scope and reporting'))),
+          ans('No', A('legal_review', A('forensics', O('Retainer engaged under counsel: agree scope and reporting')))))),
+        ans('No', A('image', O('Handle internally: evidence kept in case it grows')))))},
+  {id:'b_backups', name:'Restore from backups', side:'mitigation', domain:'cyber', rootKey:'backups',
+    src:'CISA #StopRansomware', desc:'Decide when it is safe to restore. Restoring before the attacker is out, or from a backup made after the compromise, brings the problem back.\n\nSource: ' + SRC.r,
+    spec:TRG('Systems or data need recovery after ransomware, corruption or deletion',
+      Q('Is the attacker contained and the cause removed?',
+        ans('Yes', Q('Is there a backup point known to be clean (before the first compromise, scanned)?',
+          ans('Yes', A('restore', O('Restored: validate data and monitor closely'))),
+          ans('No', A('rebuild', O('Rebuilt from known-good images: restore data after scanning'))))),
+        ans('No', O('Do not restore yet: restoring now risks reinfection'))))},
+  {id:'b_revoke_contain', name:'Revoke credentials and freeze access', side:'mitigation', domain:'cyber', rootKey:'dp_revoke_contain',
+    src:'NIST SP 800-61 Rev. 3', desc:'Decide when to revoke keys and tokens that pipelines and tools use. Revoking can stop billing or operations feeds, so leadership hears first when it will.\n\nSource: ' + SRC.nist,
+    spec:TRG('Credentials or keys used by pipelines or tools may be exposed',
+      Q('Is misuse confirmed or the secret public?',
+        ans('Yes', Q('Will revoking stop feeds that billing or operations depend on?',
+          ans('Yes', A('brief', A('dp_revoke_workload', O('Revoked: restore feeds with new credentials')))),
+          ans('No', A('dp_revoke_workload', O('Revoked: rotate and watch for reuse'))))),
+        ans('Not yet', A('dp_snapshot', O('Preserve logs and re-assess within 1 hour'))),
+        ans('No', O('Close as a false alarm'))))},
+  {id:'b_rapid_reconnect', name:'Start a bulk reconnect', side:'mitigation', domain:'outage', rootKey:'u_rapid_reconnect',
+    src:'Utility AMI operations practice', desc:'Decide when to reconnect customers who were disconnected in error. Stop the cause first, agree batches with the control room, and reach medical-need customers first.',
+    spec:TRG('Customers disconnected in error (bad command, firmware or integration fault)',
+      Q('Is the cause stopped (commands blocked, source contained)?',
+        ans('Yes', A('grid_coord', A('medical_first', A('bulk_reconnect', fb(A('field_reconnect')), O('Reconnected: confirm status and reconcile'))))),
+        ans('No', A('hold_rd', O('Fix the cause first: a reconnect now may be undone')))))},
+  {id:'b_revenue_recovery', name:'Back-bill after under-billing', side:'mitigation', domain:'outage', rootKey:'u_revenue_recovery',
+    src:'Utility billing practice', desc:'Decide whether and how much to back-bill after a meter or data error. Tariff and commission rules limit how far back you can go.',
+    spec:TRG('Meter or data error found that under-billed customers',
+      Q('Is the error confirmed and the amount worked out from reliable data?',
+        ans('Yes', Q('Is the back-bill within what tariff and commission rules allow?',
+          ans('Yes', A('rebill', O('Back-bill issued with payment arrangements offered'))),
+          ans('No', A('legal_review', O('Bill only what the rules allow and record the rest'))))),
+        ans('No', A('data_reconcile', O('Confirm the amount before back-billing')))))}
+].map(t => Object.assign(t, {cat:'Barrier decisions', start:'barrier'}));
+TEMPLATES.push(...BARRIER_TEMPLATES);
 // Adds a template's tree to file d, reusing library actions it already has (matched by key). Returns the new tree.
-function addTemplate(d, tpl){
+// A barrier starter tree starts from bkey (one of the barriers it fits; default its own) and bid (that barrier's id in a bowtie).
+function addTemplate(d, tpl, bkey = '', bid = ''){
   const byKey = {}; for (const a of d.actions) if (a.key) byKey[a.key] = a;
   const build = (s, via) => {
     const n = mkNode(s.type, s.label || '', s.via || via);
@@ -1953,12 +2093,20 @@ function addTemplate(d, tpl){
     return n;
   };
   const t = blankTree(tpl.name);
-  const rk = tpl.rootKey || '', rootLib = tpl.side === 'prevention' ? BT.threats : BT.cons;
+  const barrier = tpl.start === 'barrier';
+  const rk = (barrier && bkey) || tpl.rootKey || '', rootLib = barrier ? BT.barriers : tpl.side === 'prevention' ? BT.threats : BT.cons;
   if (KEY_RE.test(tpl.id || '') && !d.trees.some(x => x.key === tpl.id)) t.key = tpl.id;
-  Object.assign(t, {side:tpl.side, domain:tpl.domain, rootKey:own(rootLib, rk) ? rk : '', root:tpl.root || (own(rootLib, rk) ? rootLib[rk] : ''), mtd:tpl.mtd || '', rto:tpl.rto || '', desc:tpl.desc || '', node:build(tpl.spec, 'then')});
+  Object.assign(t, {side:tpl.side, domain:tpl.domain, rootKey:own(rootLib, rk) ? rk : '', root:(barrier ? '' : tpl.root) || (own(rootLib, rk) ? rootLib[rk] : ''), mtd:tpl.mtd || '', rto:tpl.rto || '', desc:tpl.desc || '', node:build(tpl.spec, 'then')});
+  if (barrier) { t.start = 'barrier'; if (bid) t.rootId = okId(bid); }
   d.trees.push(t); d.cur = t.id;
   return t;
 }
+// What a starter tree starts from, for the template list and search: "Barrier: …", "Threat: …" or "Consequence: …".
+const tplStartText = t => t.start === 'barrier' ? 'Barrier: ' + (own(BT.barriers, t.rootKey) ? BT.barriers[t.rootKey] : t.rootKey) : (t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + t.root;
+// The Bowtie barrier keys a barrier starter tree fits (its own first, then the others it lists).
+const tplBarrierKeys = tpl => tpl && tpl.start === 'barrier' ? [tpl.rootKey, ...(tpl.keys || [])].filter(k => own(BT.barriers, k)) : [];
+// The barrier starter tree for a barrier key, if the library has one.
+const barrierTemplateFor = key => !key ? null : BARRIER_TEMPLATES.find(t => tplBarrierKeys(t).includes(key)) || null;
 function templateFile(id){
   const d = {title:'Incident decision trees', settings:defaultSettings(), actions:[], trees:[], cur:''};
   addTemplate(d, TEMPLATES.find(t => t.id === id) || TEMPLATES[0]);
@@ -2847,7 +2995,7 @@ const HELP = {
 <li>The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools. <b>Tabletop</b> plans an exercise from a bowtie and these trees, and links decision points to a tree by its key.</li></ul>
 <h4>Link to the bowtie</h4>
 <ul><li>Each tree starts from a bowtie <b>barrier</b>, <b>threat</b> (prevention) or <b>consequence</b> (mitigation): pick it under <b>Starts from</b> in the tree panel.</li>
-<li>A <b>barrier tree</b> records the decision to use that barrier: the situation, the criteria and choices and, when a person decides, who approves. On the Bowtie page, select a barrier and click <b>+ New decision tree</b> (or right-click it and pick <b>New decision tree</b>): this page opens with a first draft of the decision, linked to the barrier and its library action. Undo removes it. A barrier that has a tree shows a small tree mark on its box, and <b>Open decision tree</b> in its panel or right-click menu opens it here.</li>
+<li>A <b>barrier tree</b> records the decision to use that barrier: the situation, the criteria and choices and, when a person decides, who approves. On the Bowtie page, select a barrier and click <b>+ New decision tree</b> (or right-click it and pick <b>New decision tree</b>): this page opens with the barrier's starter tree when the library has one (<b>File ▸ New from starter tree…</b>, category <b>Barrier decisions</b>), otherwise with a first draft of the decision, linked to the barrier and its library action. Undo removes it. Barrier starter trees reuse the starter actions, so an action has the same ratings in every tree. A barrier that has a tree shows a small tree mark on its box, and <b>Open decision tree</b> in its panel or right-click menu opens it here.</li>
 <li>With a bowtie linked, the tree panel (Edit and View) shows what the decision is about: the barrier, its threat or consequence with its likelihood or severity, the worst consequence for a prevention-side tree, and the top event. Walk through shows the same at the top, and the decision log starts with it. <b>Open in Bowtie ↗</b> there, the ↗ on an action's barrier links, and <b>Open in Bowtie</b> on an action in View select that box on the Bowtie page.</li>
 <li>Each library action lists the <b>bowtie barriers</b> it supports. Starter actions come linked to Bowtie library barriers, so they match any bowtie built from its templates.</li>
 <li><b>Use the bowtie open on the Bowtie page</b> or <b>Link a bowtie file</b> to pick from your own diagram's threats, consequences and barriers, including ones you added yourself.</li>
@@ -3052,7 +3200,7 @@ async function openTemplates(){
   const body = `<div class="tplmode"><label><input type="checkbox" id="tplAdd"${useStarter.add ? ' checked' : ''}> Add the tree to the open file instead of starting a new file</label>` +
     `<div class="hint">A starter tree opens as a new file and replaces the one open now (you are asked first if it has changes that are not saved to a file; Undo brings it back). Ticked, the tree is added to the open file and its actions join the library, reusing actions the file already has.</div></div>` +
     cats.map(c => `<div class="cat">${esc(c)}</div><div class="cards">` + TEMPLATES.filter(t => t.cat === c).map(t =>
-      `<div class="card" data-tpl="${t.id}"><b>${esc(t.name)}</b><div class="te">${t.side === 'prevention' ? 'Threat' : 'Consequence'}: ${esc(t.root)}</div><div class="meta">${esc(mdSummary(t.desc, 160))}</div><div class="src">${esc(t.src)}</div></div>`).join('') + `</div>`).join('');
+      `<div class="card" data-tpl="${t.id}"><b>${esc(t.name)}</b><div class="te">${esc(tplStartText(t))}</div><div class="meta">${esc(mdSummary(t.desc, 160))}</div><div class="src">${esc(t.src)}</div></div>`).join('') + `</div>`).join('');
   openModal('Starter trees', customTplHTML() + body);
   $('#tplFile').onchange = async e => { const n = await TPL.importFiles([...e.target.files]); toast(n ? `Imported ${n} template${n > 1 ? 's' : ''}` : 'No decision tree templates found in those files'); openTemplates(); };
   $('#tplAdd').onchange = e => { useStarter.add = e.target.checked; };
@@ -3521,9 +3669,13 @@ function scenarioTrees(){
   let ids = set ? set.trees.filter(id => TEMPLATES.some(t => t.id === id)) : [];
   if (!ids.length && bt) {
     const keys = new Set([...(Array.isArray(bt.threats) ? bt.threats : []), ...(Array.isArray(bt.consequences) ? bt.consequences : [])].map(r => r && r.key).filter(Boolean));
-    ids = TEMPLATES.filter(t => keys.has(t.rootKey)).map(t => t.id).slice(0, 4);
+    ids = TEMPLATES.filter(t => t.start !== 'barrier' && keys.has(t.rootKey)).map(t => t.id).slice(0, 4);
   }
   for (const id of ids) addTemplate(d, TEMPLATES.find(t => t.id === id));
+  // Then a barrier starter tree for each barrier in the bowtie that has one (linked to that barrier).
+  const snap = bt ? bowtieSnapshot(bt) : null, inBowtie = new Map();
+  if (snap) for (const r of [...snap.threats, ...snap.consequences]) for (const b of r.barriers) if (b.key && !inBowtie.has(b.key)) inBowtie.set(b.key, b);
+  for (const tpl of BARRIER_TEMPLATES) { const k = tplBarrierKeys(tpl).find(x => inBowtie.has(x)); if (k) addTemplate(d, tpl, k, inBowtie.get(k).id || ''); }
   if (!d.trees.length) d.trees.push(blankTree());
   d.cur = d.trees[0].id;   // open on the set's first tree (addTemplate leaves the last one current)
   return normalize(d);
@@ -3592,6 +3744,8 @@ function startBarrierTree(ref){
   mutate(() => {
     if (!RS.isOn() && !D.btLink) { let raw = null; try { raw = JSON.parse(RS.store.getItem(RS.key('bowtie'))); } catch(e) {} const snap = raw ? bowtieSnapshot(raw) : null; if (snap) D.btLink = snap; }
     if (treesEmpty(D)) D.trees = [];
+    const tpl = barrierTemplateFor(r.key);
+    if (tpl) { made = addTemplate(D, tpl, r.key, r.id); made.root = lbl; sel = null; return; }
     let a = D.actions.find(x => x.links.some(l => sameItem(l, r)));
     if (!a) { a = mkAction(lbl); a.links = [{key:r.key, id:r.id, label:lbl}]; D.actions.push(a); }
     const t = blankTree(('Use: ' + lbl).slice(0, 200));
@@ -3605,7 +3759,7 @@ function startBarrierTree(ref){
   });
   if (!made) return;
   setMode('edit'); requestAnimationFrame(fit);
-  toast('Started a decision tree for “' + lbl + '” (Undo removes it)');
+  toast(barrierTemplateFor(r.key) ? 'Started “' + made.name + '” from the starter tree for this barrier (Undo removes it)' : 'Started a decision tree for “' + lbl + '” (Undo removes it)');
 }
 // Show a tree by its key (or id) and select a step in it: by node id, else by its position in reading order (the
 // tabletop keeps both; starter trees get new node ids each time they are built, so the position is what still matches).
@@ -3620,7 +3774,7 @@ function focusTree(key, nodeId, pos){
 }
 // No tree starts from a bowtie item yet (a link from the Bowtie page): offer the starter tree that does, if there is one.
 function offerStarter(root){
-  const tpl = TEMPLATES.find(t => t.rootKey === root);
+  const tpl = TEMPLATES.find(t => t.start !== 'barrier' && t.rootKey === root);
   if (!tpl) { toast('No decision tree starts from that bowtie item yet. + Tree starts one.'); return; }
   const add = () => { mutate(() => { addTemplate(D, tpl); sel = null; }); setMode('view'); requestAnimationFrame(fit); toast('Added ' + tpl.name + ' (Undo removes it)'); };
   if (treesEmpty(D)) { useStarter.add = false; useStarter(d => addTemplate(d, tpl), tpl.name); return; }
@@ -3654,7 +3808,7 @@ function takeHandoff(p){
 }
 applyHash();
 window.addEventListener('hashchange', applyHash);
-window.__dtree = { get data(){ return D; }, exportSVGString, select, doAct, setMode, togglePanel, openWalk, addTemplate, TEMPLATES };
+window.__dtree = { get data(){ return D; }, exportSVGString, select, doAct, setMode, togglePanel, openWalk, addTemplate, TEMPLATES, BARRIER_TEMPLATES, barrierTemplateFor };
 /* ============================== global search ============================== */
 // A search popup (🔍 button, Ctrl+K or /). The page supplies the items; results are grouped by section, then by type.
 // cfg: collect() -> [{sec, kind, color, label, crumb, fields:[[name, text], ...], go, pick()}], kinds: {kind: plural title}, secs: [section order],
@@ -3810,7 +3964,7 @@ const GS = makeGlobalSearch({
     }
     const have = new Set(D.actions.map(a => a.key).filter(Boolean));
     for (const [k, v] of Object.entries(LIB)) if (!have.has(k)) out.push({sec:'Starter library', kind:'action', color:'#94a3b8', label:v[0], crumb:(CATS[v[2]] || '') + (v[11] ? ' · ' + v[11] : ''), fields:[['name', v[0]], ['description', gsPlain(v[12])], ['reference', v[11]]], go:'Add to file', pick:() => gsStarter(k)});
-    for (const t of TEMPLATES) out.push({sec:'Starter trees', kind:'template', color:'#64748b', label:t.name, crumb:t.cat + ' · ' + (t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + t.root, fields:[['name', t.name], ['threat or consequence', t.root], ['description', gsPlain(t.desc)], ['source', t.src]], go:'Show', pick:() => gsTemplate(t.id)});
+    for (const t of TEMPLATES) out.push({sec:'Starter trees', kind:'template', color:'#64748b', label:t.name, crumb:t.cat + ' · ' + tplStartText(t), fields:[['name', t.name], ['starts from', tplStartText(t)], ['description', gsPlain(t.desc)], ['source', t.src]], go:'Show', pick:() => gsTemplate(t.id)});
     for (const t of TPL.list()) out.push({sec:'Starter trees', kind:'template', color:'#64748b', label:t.name, crumb:'Custom · ' + t.category, fields:[['name', t.name], ['category', t.category], ['description', gsPlain(t.desc)]], go:'Show', pick:() => gsTemplate(t.id)});
     return out;
   }

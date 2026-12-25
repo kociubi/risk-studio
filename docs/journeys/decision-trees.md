@@ -18,9 +18,9 @@ Back to [all journeys](README.md).
 
 ## D2 Create a tree from a starter tree
 
-**Risk profiler · Works** · Tests: `dtree_basics`, `blank_and_replace`, `custom_templates`
+**Risk profiler · Works** · Tests: `dtree_basics`, `blank_and_replace`, `custom_templates`, `barrier_starters`
 
-1. **File ▸ New from starter tree…** and pick one of the 24 starter trees (cybersecurity and electric utility, built from CISA, NIST and NERC guidance where it exists). Your own starter trees show too, through **Connect templates folder…** or **Import template files…**.
+1. **File ▸ New from starter tree…** and pick one of the starter trees: 31 that start from a threat or consequence (cybersecurity, electric utility and data platform, built from CISA, NIST and NERC guidance where it exists) and 15 barrier starter trees under **Barrier decisions**, each the decision to use one barrier. Your own starter trees show too, through **Connect templates folder…** or **Import template files…**.
 2. By default it starts a new file with just that tree (X5). Tick **Add the tree to the open file** to add it as one more tree instead.
 
 **Result:** a complete tree with rated, sourced actions, already linked to Bowtie library barriers.

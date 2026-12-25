@@ -118,16 +118,16 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 
 ## L11 Create a tree from a barrier
 
-**Risk profiler · Partly** · Tests: `test_barrier_trees`
+**Risk profiler · Partly** · Tests: `test_barrier_trees`, `barrier_starters`
 
 1. On the Bowtie page, in Edit, select a barrier whose use involves a decision, made by a person or automated on criteria.
 2. Use **+ New decision tree** in the panel's "Decision tree for this barrier" section, or right-click the barrier and choose **New decision tree**. If the barrier already has a tree, that tree opens instead.
-3. The Decision trees page opens with a first draft, linked to the barrier (its **Starts from** is set to a barrier): a situation, the decision "Are the criteria for using it met?", the barrier's library action on Yes, and an outcome on each branch. Undo removes it.
+3. If the library has a barrier starter tree for that barrier (category **Barrier decisions**), the Decision trees page opens with it, linked to the barrier. Otherwise it opens with a first draft, linked to the barrier (its **Starts from** is set to a barrier): a situation, the decision "Are the criteria for using it met?", the barrier's library action on Yes, and an outcome on each branch. Undo removes it.
 4. Build the decision from there.
 
 **Result:** the barrier has its decision tree, and the bowtie shows a tree mark on its box.
 
-**Not yet:** starting from a barrier template, the builder (D3) or AI, and decision fields for the criteria, the evidence needed and the approver.
+**Not yet:** the builder (D3) or AI, and decision fields for the criteria, the evidence needed and the approver.
 
 ## L12 Create a tree from an escalation factor
 

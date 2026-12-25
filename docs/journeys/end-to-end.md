@@ -18,14 +18,14 @@ Back to [all journeys](README.md).
 
 **Result:** a complete scenario across the three pages in a few clicks.
 
-**Gap:** the sets' trees all start from a threat or a consequence; none starts from a barrier yet, the main starting point in the target model.
+Each set also gets a barrier starter tree for each barrier in its bowtie that has one (1 to 7 per set), linked to that barrier, after the set's own trees.
 
 ## E2 Start a new scenario from any bowtie
 
 **Risk profiler · Works** · Tests: `e2e_mode`, `e2e_new_blank`
 
 1. On the Bowtie page in end-to-end mode, **Scenario ▾ ▸ New scenario…**, **File ▸ New blank scenario**, a template, the guided builder, or open a bowtie file.
-2. Go to **2 Decision trees**: on first visit, the starter trees whose root is a threat or consequence in the bowtie are added (or one empty tree for a blank scenario).
+2. Go to **2 Decision trees**: on first visit, the starter trees whose root is a threat or consequence in the bowtie are added, then a barrier starter tree for each barrier in it that has one (or one empty tree for a blank scenario).
 3. Go to **3 Tabletop**: on first visit, a draft exercise is built with objectives, roles, modules, draft injects along the threat path, decision points from the trees and return-to-operations gates.
 
 **Result:** a scenario built from your own bowtie, with drafts to refine on each page.
