@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z1FDek0XxLbEcwWREyThKp1xgO1jMeQU5t4RhjEIwEw='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q8cM1JllnV7dapyXlcyiK/TWX3P1ULV2v1EuvGk178M='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tabletop · Risk Studio</title>
 <style>
@@ -1324,7 +1324,7 @@ const mkObjective = (text = '') => ({id:uid(), text, csf:'', criteria:'', track:
 const mkRole = (group = '', name = '', kind = 'player') => ({id:uid(), group, name, kind});
 const mkTarget = (name = '') => ({id:uid(), name, app:'', rto:'', rpo:'', mtd:'', source:'', owner:''});
 const mkInject = (at = '', title = '') => ({id:uid(), kind:'inject', at, title, text:'', delivery:'verbal', audience:[], expected:'', note:'', links:[], objectives:[]});
-const mkDecision = (at = '', question = '') => ({id:uid(), kind:'decision', at, question, authority:'', tree:{key:'', nodeId:''}, factors:[], freeFactors:'', options:[], note:'', objectives:[]});
+const mkDecision = (at = '', question = '') => ({id:uid(), kind:'decision', at, question, authority:'', barrier:'', tree:{key:'', nodeId:''}, factors:[], freeFactors:'', options:[], note:'', objectives:[]});
 const mkOption = (text = '') => ({id:uid(), text, actionKey:'', nodeId:'', goTo:''});
 const mkTrack = (name = 'Track') => ({id:uid(), name, items:[], then:'rejoin'});
 const mkBranch = (at = '') => ({id:uid(), kind:'branch', at, title:'', when:{type:'decision', decision:'', target:'', which:'rto', cond:''}, tracks:[mkTrack('Track A'), mkTrack('Track B')], note:''});
@@ -1391,7 +1391,7 @@ function snapTrees(raw, label){
       for (const c of arr(n.children, 50)) walk(c, depth + 1);
     };
     walk(t.node, 0);
-    trees.push({key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes});
+    trees.push({key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes});
   }
   return trees.length ? {label:str(label || raw.title, 200) || 'Linked decision trees', list:trees, file:docFile(raw)} : null;
 }
@@ -1401,7 +1401,7 @@ function normTreesSnap(v){
     if (!t || typeof t !== 'object') return null;
     const nodes = arr(t.nodes, 600).map(n => n && typeof n === 'object' ? {id:okId(n.id) || uid(), type:pick({trigger:1, decision:1, action:1, outcome:1}, n.type, 'action'), depth:Math.max(0, Math.min(30, +n.depth || 0)),
       via:pick({then:1, answer:1, fallback:1, parallel:1}, n.via, 'then'), answer:str(n.answer, 80), label:str(n.label, 300), actionKey:okKey(n.actionKey), time:pick(TIME_MIN, n.time), rev:pick(REV_LABEL, n.rev), disr:pick(DISR_LABEL, n.disr), approval:str(n.approval, 20)} : null).filter(Boolean);
-    return {key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes};
+    return {key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes};
   }).filter(Boolean);
   return list.length ? {label:str(v.label, 200) || 'Linked decision trees', list, file:docFile(v.file)} : null;
 }
@@ -1437,7 +1437,8 @@ function normItem(it, ids, depth){
     expected:str(it.expected), links:arr(it.links, 20).map(normRef).filter(Boolean), objectives:objs(it.objectives)});
   if (kind === 'decision') {
     const tr = it.tree && typeof it.tree === 'object' ? it.tree : {};
-    return Object.assign(base, {question:str(it.question, 600), authority:okId(it.authority), tree:{key:okKey(tr.key), nodeId:okId(tr.nodeId)},
+    const br = str(it.barrier, 310);
+    return Object.assign(base, {question:str(it.question, 600), authority:okId(it.authority), barrier:/^[kil]:/.test(br) ? br : '', tree:{key:okKey(tr.key), nodeId:okId(tr.nodeId)},
       factors:arr(it.factors, 20).map(f => f && typeof f === 'object' && okId(f.target) ? {target:okId(f.target), which:pick(WHICH, f.which, 'rto')} : null).filter(Boolean),
       freeFactors:str(it.freeFactors, 1000), objectives:objs(it.objectives),
       options:arr(it.options, 12).map(o => o && typeof o === 'object' ? {id:nId(o.id, ids), text:str(o.text, 400), actionKey:okKey(o.actionKey), nodeId:okId(o.nodeId), goTo:okId(o.goTo)} : null).filter(Boolean)});
@@ -1518,6 +1519,27 @@ function pathBarriers(x = X){
   return out;
 }
 const playOf = b => X.play[refOf(b)] || 'open';
+// Decision points about using a barrier. A barrier's tree is a decision tree that starts from it (on the Decision trees
+// page: Starts from a barrier), matched by the barrier's stable key.
+function allBarriers(){
+  const out = []; if (!X.bowtie) return out;
+  const onPath = new Set(pathBarriers().map(x => refOf(x.b)));
+  for (const [g, side] of [['threats', 'prev'], ['consequences', 'mit']]) for (const r of X.bowtie[g]) for (const b of r.barriers) out.push({b, row:r, side, path:onPath.has(refOf(b))});
+  return out.sort((a, c) => (c.path - a.path));
+}
+const barrierByRef = ref => ref ? allBarriers().find(x => refOf(x.b) === ref) || null : null;
+const treeForBarrier = b => b && b.key && X.trees ? X.trees.list.find(t => t.start === 'barrier' && t.rootKey === b.key) || null : null;
+const decisionsAbout = ref => allItems().filter(e => e.it.kind === 'decision' && e.it.barrier === ref);
+// Point a decision at a barrier: link the barrier's tree (unless the decision already uses another barrier tree), and fill
+// an empty question and empty options from it.
+function aboutBarrier(it, ref){
+  const x = barrierByRef(ref); it.barrier = x ? refOf(x.b) : '';
+  if (!x) return;
+  const t = treeForBarrier(x.b), cur = treeByKey(it.tree.key);
+  if (t && !(cur && cur.start === 'barrier')) it.tree = {key:t.key, nodeId:''};
+  if (!it.question) it.question = `Use ${x.b.label} now?`;
+  if (t && !it.options.length && it.tree.key === t.key) optsFromTree(it);
+}
 // Time left before a target, at exercise minute `at`, measured from T+0 (the start of the incident).
 function targetLeft(t, which, at){
   const v = parseDur(t && t[which]); if (v == null || at == null) return null;
@@ -1650,7 +1672,7 @@ function scenarioHTML(){
     h += `<div class="card2"><h2>Barriers on the path <span class="cnt">${pb.length}</span>${pb.length ? `<span class="r">${btn('gen-injects', 'Draft injects from the path', '', 'mini pri')}</span>` : ''}</h2>` +
       (pb.length ? ['prev', 'mit'].map(side => { const list = pb.filter(x => x.side === side); if (!list.length) return '';
         return `<div class="hint" style="margin:8px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">${side === 'prev' ? 'Preventive (left side)' : 'Mitigating (right side)'}</div>` +
-          list.map(({b, row}) => `<div class="brow"><span>${esc(b.label)} <span class="hint">· ${esc(row.label)}</span></span><select data-play="${esc(refOf(b))}" class="ps-${playOf(b)}"${dis()}>${Object.entries(PLAY).map(([k, l]) => `<option value="${k}"${playOf(b) === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join(''); }).join('')
+          list.map(({b, row}) => `<div class="brow"><span>${esc(b.label)} <span class="hint">· ${esc(row.label)}</span>${barrierDecisionLink(b)}</span><select data-play="${esc(refOf(b))}" class="ps-${playOf(b)}"${dis()}>${Object.entries(PLAY).map(([k, l]) => `<option value="${k}"${playOf(b) === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join(''); }).join('')
         : '<p class="hint">Tick at least one threat and one consequence to see their barriers.</p>') + `</div>`;
     if (pb.length) h += `<div class="card2"><h2>Path view</h2>${pathSVG()}</div>`;
   }
@@ -1840,12 +1862,30 @@ function drawTimeline(){
 }
 
 /* ----- 4. decision points ----- */
+// In Scenario, a barrier left for players to decide offers a decision point about using it, with its tree when it has one.
+function barrierDecisionLink(b){
+  const ref = refOf(b), ds = decisionsAbout(ref), t = treeForBarrier(b);
+  if (ds.length) return ` <button class="linkb" data-item="${esc(ds[0].it.id)}" title="Show the decision point about this barrier">Decision point${ds[0].it.at ? ' ' + esc(ds[0].it.at) : ''} ↗</button>`;
+  if (playOf(b) !== 'open') return '';
+  return (t ? ' <span class="hint">· has a decision tree</span>' : '') + (editing ? ` <button class="linkb" data-act="bar-decision" data-a="${esc(ref)}" title="Add a decision point about using this barrier${t ? ', with its decision tree' : ''}">+ Decision point</button>` : '');
+}
+function barrierField(it, base){
+  if (!X.bowtie) return '';
+  const all = allBarriers(), x = barrierByRef(it.barrier), t = x ? treeForBarrier(x.b) : null;
+  const opt = y => `<option value="${esc(refOf(y.b))}"${refOf(y.b) === it.barrier ? ' selected' : ''}>${esc(y.b.label + ' · ' + y.row.label)}</option>`;
+  const grp = (lbl, list) => list.length ? `<optgroup label="${esc(lbl)}">${list.map(opt).join('')}</optgroup>` : '';
+  let h = `<div class="f2"><label>About a barrier (optional)</label><select data-dbarrier="${esc(base)}"${dis()}><option value="">— not about one barrier —</option>${grp('On the threat path', all.filter(y => y.path))}${grp('Elsewhere in the bowtie', all.filter(y => !y.path))}</select>`;
+  if (it.barrier && !x) h += `<div class="hint">The barrier this was about is no longer in the linked bowtie.</div>`;
+  if (x) h += `<div class="hint">${esc([IMPL[x.b.status] || 'Implementation status not set', x.path ? 'plays: ' + PLAY[playOf(x.b)] : 'not on the threat path', t ? 'decision tree: ' + t.name : 'no decision tree starts from this barrier yet (start one on the Bowtie page)'].join(' · '))}</div>`;
+  return h + `</div>`;
+}
 function decisionBody(it, base){
   const t = treeByKey(it.tree.key);
-  const treeMap = X.trees ? Object.fromEntries(X.trees.list.filter(t => t.key).map(t => [t.key, t.name])) : {};
+  const treeMap = X.trees ? Object.fromEntries(X.trees.list.filter(t => t.key).map(t => [t.key, t.name + (t.start === 'barrier' ? ' (barrier tree)' : '')])) : {};
   const nodeMap = t ? Object.fromEntries(t.nodes.filter(n => n.type !== 'action').map(n => [n.id, '·'.repeat(n.depth) + ' ' + (n.answer ? '[' + n.answer + '] ' : '') + n.label])) : {};
   const at = parseAt(it.at);
-  let h = `<div class="f2 grid3"><div><label>Authority (who decides)</label>${sel(P(base, 'authority'), it.authority, roleMap(), '— not set —')}</div>
+  let h = barrierField(it, base);
+  h += `<div class="f2 grid3"><div><label>Authority (who decides)</label>${sel(P(base, 'authority'), it.authority, roleMap(), '— not set —')}</div>
     <div><label>Decision tree${t ? ` <button class="linkb" data-act="tree-open" data-a="${esc(base)}" title="Show this tree, at the step it starts from, on the Decision trees page">Open tree ↗</button>` : ''}</label>${X.trees ? sel(P(base, 'tree', 'key'), it.tree.key, treeMap, '— none —') : '<div class="hint">Link decision trees above, at the top of this step.</div>'}</div>
     <div><label>Start at</label>${t ? sel(P(base, 'tree', 'nodeId'), it.tree.nodeId, nodeMap, 'The whole tree') : '<div class="hint">—</div>'}</div></div>`;
   // factors: recovery targets that bear on the choice
@@ -1943,12 +1983,14 @@ function checks(){
       if (!it.options.length) out.push({step:'decisions', item:it.id, t:`Decision "${nm}" has no options.`});
       const at = parseAt(it.at), t = treeByKey(it.tree.key);
       if (it.tree.key && !t) out.push({step:'decisions', item:it.id, t:`Decision "${nm}" links to a tree that is not in the linked trees.`});
+      if (it.barrier && X.bowtie && !barrierByRef(it.barrier)) out.push({step:'decisions', item:it.id, t:`Decision "${nm}" is about a barrier that is no longer in the linked bowtie.`});
       for (const o of it.options) { const n = treeNode(t, o.nodeId); if (n && n.time && at != null) for (const f of it.factors) { if (f.which === 'rpo') continue; const left = targetLeft(targetById(f.target), f.which, at); if (left != null && TIME_MIN[n.time] > left) out.push({step:'decisions', item:it.id, t:`"${n.label}" takes ${TIME_LABEL[n.time]}, which may pass ${targetById(f.target).name} ${WHICH[f.which]} at ${it.at}.`}); } }
     }
     if (it.kind === 'branch' && it.when.type === 'time' && !it.when.target) out.push({step:'timeline', item:it.id, t:`Branch "${nm}" has no target to check.`});
   }
   const used = new Set(); for (const e of allItems()) (e.it.objectives || []).forEach(i => used.add(i));
   X.objectives.forEach((o, i) => { if (!used.has(o.id)) out.push({step:'evaluation', t:`Objective ${i + 1} is not exercised by any inject or decision point.`}); });
+  for (const {b} of pathBarriers()) if (playOf(b) === 'open' && treeForBarrier(b) && !decisionsAbout(refOf(b)).length) out.push({step:'scenario', t:`"${b.label}" is left for players to decide and has a decision tree, but no decision point is about it.`});
   if (!X.bowtie) out.push({step:'scenario', t:'No bowtie linked.'});
   else if (!X.path.threats.length || !X.path.consequences.length) out.push({step:'scenario', t:'Pick the threat path: at least one threat and one consequence.'});
   for (const s of X.rto.stages) if (!s.gate.criteria.trim()) out.push({step:'rto', t:`Stage "${s.name || 'untitled'}" has no gate criteria.`});
@@ -1996,6 +2038,7 @@ function participantsBlocks(){
 function decisionBlocks(it, facilitator){
   const b = [{t:'h3', text:`${it.at ? it.at + '  ' : ''}Decision point: ${it.question || 'Untitled'}`}];
   const kv = []; if (it.authority) kv.push(['Who decides', roleName(it.authority)]);
+  const bx = barrierByRef(it.barrier); if (bx) kv.push(['About the barrier', bx.b.label + ' (' + [IMPL[bx.b.status] || 'status not set', bx.path ? 'plays: ' + PLAY[playOf(bx.b)] : 'not on the threat path'].join('; ') + ')']);
   const at = parseAt(it.at);
   if (it.factors.length) kv.push(['Recovery targets', it.factors.map(f => factorText(f, at)).join('\n')]);
   if (it.freeFactors) kv.push(['Other factors', it.freeFactors]);
@@ -3438,7 +3481,7 @@ function optsFromTree(it){
   const ex = treeExcerpt(t, it.tree.nodeId).map(e => e.n);
   const dec = ex.find(n => n.type === 'decision');
   let opts = [];
-  if (dec) { const di = t.nodes.indexOf(dec); for (let j = di + 1; j < t.nodes.length && t.nodes[j].depth > dec.depth; j++) { const n = t.nodes[j]; if (n.depth === dec.depth + 1) { const next = t.nodes[j].type === 'action' ? n : null; opts.push({text:(n.answer || n.label) + (next && n.answer ? ': ' + n.label : ''), node:next}); } } }
+  if (dec) { const di = t.nodes.indexOf(dec); for (let j = di + 1; j < t.nodes.length && t.nodes[j].depth > dec.depth; j++) { const n = t.nodes[j]; if (n.depth === dec.depth + 1) { const next = t.nodes[j].type === 'action' ? n : null; opts.push({text:(n.answer || n.label) + ((next || n.type === 'outcome') && n.answer && n.label ? ': ' + n.label : ''), node:next}); } } }
   if (!opts.length) opts = ex.filter(n => n.type === 'action').slice(0, 6).map(n => ({text:n.label, node:n}));
   for (const o of opts.slice(0, 8)) { const op = mkOption(o.text); if (o.node) { op.nodeId = o.node.id; op.actionKey = o.node.actionKey; } it.options.push(op); }
 }
@@ -3490,6 +3533,9 @@ function doAct(act, a){
   if (act === 'dt-store') { let raw = null; try { raw = JSON.parse(RS.store.getItem(RS.key('trees'))); } catch(e) {} if (!raw) { toast('No decision trees are open in this browser'); return; } linkTrees(raw, 'from Decision trees'); return; }
   if (act === 'dt-file') { $('#dtFile').click(); return; }
   if (act === 'tree-open') { openTreeInDT(a); return; }
+  if (act === 'bar-decision') { const x = barrierByRef(String(a).slice(0, 310)); if (!x || !X.modules.length) return; const it = mkDecision('', '');
+    mutate(() => { aboutBarrier(it, refOf(x.b)); X.modules[0].items.push(it); selItem = it.id; });
+    toast(`Added a decision point about ${x.b.label} to module 1${treeForBarrier(x.b) ? ', with its decision tree and options' : ''}. Set its time and who decides in Decision points.`); goItem(it.id); return; }
   if (act === 'out-sel') { if (OUTS.some(o => o[0] === a)) { outSel = a; renderWork(); } return; }
   if (act === 'export') { exportOut(a); return; }
   if (act === 'starter' && a === '__scenario') { guardX(() => { mutate(() => { X = scenarioExercise(); selItem = null; }); FILELINK.detach(); closeModal(); setStep('setup'); toast('Rebuilt the exercise from this scenario (Undo to get the old one back)'); }); return; }
@@ -3552,6 +3598,7 @@ work.addEventListener('change', e => {
   if (el.matches('[data-pa]')) { const r = resolve(el.dataset.pa); if (!r || !Array.isArray(r[0][r[1]])) return; const list = r[0][r[1]], v = okId(el.dataset.v); if (!v) return; mutate(() => { const i = list.indexOf(v); if (el.checked && i < 0) list.push(v); if (!el.checked && i >= 0) list.splice(i, 1); }); return; }
   if (el.matches('[data-pathsel]')) { const g = el.dataset.pathsel; if (!own(X.path, g)) return; const v = String(el.dataset.v || '').slice(0, 310); mutate(() => { const l = X.path[g], i = l.indexOf(v); if (el.checked && i < 0) l.push(v); if (!el.checked && i >= 0) l.splice(i, 1); }); return; }
   if (el.matches('[data-play]')) { const k = String(el.dataset.play || '').slice(0, 310); if (!/^[kil]:/.test(k) || !own(PLAY, el.value)) return; mutate(() => { if (el.value === 'open') delete X.play[k]; else X.play[k] = el.value; }); return; }
+  if (el.matches('[data-dbarrier]')) { const it = objAt(el.dataset.dbarrier); if (!it || it.kind !== 'decision') return; const v = String(el.value || '').slice(0, 310); if (v && !barrierByRef(v)) return; mutate(() => aboutBarrier(it, v)); return; }
   if (el.matches('[data-factor]')) { const it = objAt(el.dataset.factor); if (!it || it.kind !== 'decision') return; const t = okId(el.dataset.t), w = pick(WHICH, el.dataset.w); if (!t || !w) return;
     mutate(() => { const i = it.factors.findIndex(f => f.target === t && f.which === w); if (el.checked && i < 0) it.factors.push({target:t, which:w}); if (!el.checked && i >= 0) it.factors.splice(i, 1); }); return; }
   if (el.matches('[data-opt-node]')) { const o = objAt(el.dataset.optNode); if (!o) return; const dec = objAt(el.dataset.optNode.split('.').slice(0, -2).join('.')); const t = dec ? treeByKey(dec.tree.key) : null; const n = treeNode(t, el.value);
@@ -3629,6 +3676,7 @@ const HELP = {
 <li><b>Scenario</b>: link a bowtie (the one open on the Bowtie page, or a saved file), tick the threats and consequences to play, and set each barrier on the path to <i>holds</i>, <i>degraded</i>, <i>fails</i> or <i>let players decide</i>. <b>Draft injects from the path</b> writes a first set of injects you then reword. <b>Open in Bowtie</b> shows the exercise's bowtie there; the Bowtie page asks before it replaces a different bowtie (Cancel, Save first or Replace). Linking a bowtie about a different top event also asks first. The ground truth is for the facilitator only and never goes into player outputs.</li>
 <li><b>Timeline</b>: modules of injects with an exercise time (T+0:20, or D2 T+3:00 for day 2), discussion questions, decision points and <b>branches</b>. A branch forks on a decision, or on a recovery target passing ("if HES is not restored by its MTD, play the escalation track"). The drawing shows every item on one clock with a dashed line at each RTO and MTD.</li>
 <li><b>Decision points</b>: link decision trees, then give each decision point its tree and starting node (<b>Open tree ↗</b> shows that tree, at that step, on the Decision trees page; <b>Open in Decision trees</b> shows all the linked trees there. If that page has other trees open with changes not saved to a file, it asks first: Cancel, Save first or Replace. <b>Use the trees open in Decision trees</b> goes the other way and asks before it swaps in different trees), the recovery targets that bear on it (with the time left at that moment) and its options. An option can name the tree action it stands for, and warns when that action's time to implement would pass a target. An option can lead to a branch track.</li>
+<li><b>Decisions about a barrier</b>: in Scenario, a barrier on the path left for players to decide has <b>+ Decision point</b>; in Decision points, <b>About a barrier</b> does the same. When a decision tree starts from that barrier (on the Decision trees page: <b>Starts from</b> a barrier), it is linked and fills the question and options. The decision point shows the barrier's implementation status and how it plays, and the facilitator guide names it. Checks flag a barrier tree that no decision point uses.</li>
 <li><b>Return to operations</b>: stages with steps (owner, prerequisite, how you know it worked, rollback) and a <b>gate</b> between stages: entry criteria, who approves, what happens if it fails. The <b>re-enable ladder</b> brings back functions switched off during containment one rung at a time.</li>
 <li><b>Evaluation</b>: what "performed" looks like for each objective, where the evidence comes from, timing milestones, and when the after-action report and improvement plan are due.</li>
 <li><b>Outputs</b>: the package. See Present.</li></ol>

@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+Tabletop decisions about a barrier: in Scenario, a barrier on the threat path left for players to decide has **+ Decision point**, and in Decision points a new **About a barrier** field does the same. When a decision tree starts from that barrier, it is linked and fills the question and options (an outcome option now reads "No: Do not use it now" rather than "No"). The decision point shows the barrier's implementation status and how it plays, the facilitator guide names it, and checks flag a barrier tree that no decision point uses or a decision about a barrier that left the bowtie. Linked trees now keep whether they start from a barrier.
+
 Barrier status list: Tabletop **Present** has a new Word output listing every barrier in the linked bowtie, escalation barriers included, with its implementation status, and how it plays for barriers on the threat path. It is for information and separate from the other outputs. The exercise's bowtie copy now also keeps escalation barriers, with their factor and status.
 
 Opening a file opens it in View: **File ▸ Open…** on the Bowtie, Decision trees and Tabletop pages switches the page to View (Table stays Table), and opening a scenario file sets every page to View, so a reader can't change shared work by accident. **Edit** switches back. Changes Claude makes in the AI edition stay in Edit.

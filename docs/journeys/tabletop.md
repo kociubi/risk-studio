@@ -58,7 +58,7 @@ Back to [all journeys](README.md).
 
 1. In **Scenario**, **Use the bowtie open on the Bowtie page** or link a saved bowtie file. A bowtie about a different top event asks first.
 2. Tick the threats and consequences to play.
-3. Set each barrier on the path to **holds**, **degraded**, **fails** or **let players decide**.
+3. Set each barrier on the path to **holds**, **degraded**, **fails** or **let players decide**. A barrier left for players to decide offers **+ Decision point** (L15).
 4. Write the narrative and the facilitator-only ground truth.
 
 **Result:** the scenario the exercise plays, copied into the exercise so it prints without the bowtie file.
@@ -75,11 +75,12 @@ Back to [all journeys](README.md).
 
 ## T8 Add decision points from trees
 
-**Risk profiler · Works** · Tests: `tabletop_link`, `tabletop_open_tree`
+**Risk profiler · Works** · Tests: `tabletop_link`, `tabletop_open_tree`, `tabletop_barrier_decisions`
 
 1. In **Decision points**, **Use the trees open in Decision trees** (it asks before swapping in different trees).
 2. Give each decision point its tree and starting step, the recovery targets that bear on it (with the time left at that moment) and its options.
 3. An option can name the tree action it stands for; it warns when that action's time to implement would pass a target.
+4. A decision point can be **about a barrier**; when a tree starts from that barrier, it is linked and fills the question and options (L15).
 
 **Result:** decisions in the exercise that follow the organization's real decision trees.
 
