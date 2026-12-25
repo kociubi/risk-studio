@@ -21,6 +21,12 @@ Starting below 1.0.0 is deliberate. Version 1.0.0 will mark the point where the 
 
 Every file Risk Studio saves (bowtie, decision trees, tabletop, scenario, settings and template files) records `appVersion`, the version that wrote it. That's separate from the file's own `version` field, which is the file format and changes only when the format does. Older files without `appVersion` still open. See [Files and templates](Files-and-templates#versions-inside-files).
 
+## Changes since 0.10.0
+
+These will be part of the next version.
+
+- **Fix: panel sections stay open.** On the Bowtie and Decision trees pages, a side panel section could close again by itself if the panel redrew right after you opened it, for example pressing Enter to rename an owner straight after opening **Owners**. It now stays as you left it.
+
 ## 0.10.0 (December 25, 2026)
 
 Saved files from 0.9.0 open as before. **File ▸ About Risk Studio…** now also links to this user guide.
