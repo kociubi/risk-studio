@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ph5+apbfZMDEk5XWJa0/djC6i9AyZJdMYoC6xBV7HqU='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tzOxayBzRqvdOQJ21nL5QBJji+rTTbxInx7Y3s78+hk='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -1468,6 +1468,15 @@ function findNode(id, t = tree()){
   walkNodes(t.node, (n, p) => { if (!hit && n.id === id) hit = {node:n, parent:p, tree:t}; });
   return hit;
 }
+// A new action step makes a blank library action ("New action"). When the step then picks another action, or is
+// deleted, a blank action that nothing uses any more is removed, so the library and the picker don't fill with leftovers.
+const BLANK_FIELDS = ['key', 'desc', 'cat', 'disruption', 'time', 'reversible', 'evidence', 'tipoff', 'effort', 'approval', 'effect', 'cost', 'owner', 'ref', 'barriers'];
+const isBlankAction = a => !!a && (!a.name || a.name === 'New action') && (!a.phase || a.phase === 'contain') && BLANK_FIELDS.every(k => !a[k]) && !(a.links && a.links.length);
+function dropBlankActions(ids){
+  const gone = new Set([...ids].filter(id => { const a = actionById(id); return isBlankAction(a) && !usesOf(id).length; }));
+  if (gone.size) D.actions = D.actions.filter(a => !gone.has(a.id));
+}
+const actionIdsIn = n => { const out = []; walkNodes(n, x => { if (x.type === 'action' && x.actionId) out.push(x.actionId); }); return out; };
 function usesOf(actionId){
   const out = [];
   for (const t of D.trees) walkNodes(t.node, n => { if (n.type === 'action' && n.actionId === actionId) out.push({tree:t, node:n}); });
@@ -2373,8 +2382,13 @@ function renderPanel(){
   }
   if (n.type === 'action') {
     const a = actionById(n.actionId);
+    // This file's actions, then the built-in starter actions not yet in it (picking one copies it, with its ratings, into the library).
+    const have = new Set(D.actions.map(x => x.key).filter(Boolean));
+    const mine = [...D.actions].filter(x => x.id === n.actionId || !isBlankAction(x) || usesOf(x.id).length).sort((x, y) => x.name.localeCompare(y.name));
+    const starters = Object.keys(LIB).filter(k => !have.has(k)).sort((x, y) => LIB[x][0].localeCompare(LIB[y][0]));
     h += `<label class="f">Library action</label><select data-pickaction="1"><option value="">— pick an action —</option>` +
-      [...D.actions].sort((x, y) => x.name.localeCompare(y.name)).map(x => `<option value="${esc(x.id)}"${x.id === n.actionId ? ' selected' : ''}>${esc(x.name)}</option>`).join('') + `</select>`;
+      `<optgroup label="In this file (${mine.length})">${mine.map(x => `<option value="${esc(x.id)}"${x.id === n.actionId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>` +
+      (editing && starters.length ? `<optgroup label="Starter actions (copied into this file when picked)">${starters.map(k => `<option value="lib:${esc(k)}">${esc(LIB[k][0])}</option>`).join('')}</optgroup>` : '') + `</select>`;
     h += `<div class="actions"><button data-act="new-action">+ New library action</button>${a ? '<button data-act="copy-action" title="Make a separate copy just for this step">Make a copy</button>' : ''}</div>`;
     if (a) {
       const u = usesOf(a.id).length;
@@ -2822,7 +2836,8 @@ const HELP = {
 <li>On a decision, <b>+ Answer → decision</b> adds an answer that leads straight to another question.</li>
 <li><b>← Move</b> and <b>Move →</b> swap an action with the step before or after it in a sequence; each keeps its own fallbacks. <b>↑ Move</b> / <b>↓ Move</b> reorder branches that start from the same box.</li>
 <li>Deleting an action keeps the steps after it (they join the step before). Deleting a decision removes its answers too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
-<li>Action steps point to the <b>action library</b>. Rate each action once; every tree that uses it shows the same ratings. <b>Make a copy</b> splits a step off when it needs different ratings.</li></ul>
+<li>Action steps point to the <b>action library</b>. Rate each action once; every tree that uses it shows the same ratings. <b>Library action</b> in a step's panel picks which library action it uses: the actions in this file first, then the built-in <b>starter actions</b>, which are copied into this file's library, with their ratings, when picked; <b>Make a copy</b> splits a step off when it needs different ratings.</li>
+<li>A new action step starts with a blank library action called <i>New action</i>. If the step then picks another action, or is deleted, a blank action nothing else uses is removed (Undo brings it back), so the library doesn't fill with leftovers.</li></ul>
 <h4>Keyboard</h4>
 <ul><li><kbd>Tab</kbd> adds a next step (an answer on a decision) · <kbd>Enter</kbd> edit text · <kbd>Del</kbd> delete · <kbd>Esc</kbd> deselect · <kbd>F</kbd> fit · <kbd>+</kbd>/<kbd>−</kbd> zoom</li>
 <li><b>Right-click</b> a step (long press on a touch screen, or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected step) for a quick menu: an action's disruption, approval level, phase, time and reversibility, plus add, move, duplicate, delete and edit text.</li>
@@ -3109,7 +3124,8 @@ function linkBowtie(raw, from){
 // Delete one tree (by id). The last tree is replaced by a blank one, so the file always has a tree to show.
 function deleteTree(id){
   const t = D.trees.find(x => x.id === id); if (!t) return;
-  mutate(() => { D.trees = D.trees.filter(x => x.id !== id); if (!D.trees.length) D.trees.push(blankTree()); if (!D.trees.some(x => x.id === D.cur)) D.cur = D.trees[0].id; sel = null; });
+  const ids = actionIdsIn(t.node);
+  mutate(() => { D.trees = D.trees.filter(x => x.id !== id); if (!D.trees.length) D.trees.push(blankTree()); if (!D.trees.some(x => x.id === D.cur)) D.cur = D.trees[0].id; sel = null; dropBlankActions(ids); });
   toast('Deleted "' + t.name + '" (Undo to restore)'); requestAnimationFrame(fit);
 }
 function doAct(act){
@@ -3140,7 +3156,7 @@ function doAct(act){
     const ay = mkAction(), an = mkAction(); y.actionId = ay.id; no.actionId = an.id;
     mutate(() => { D.actions.push(ay, an); n.children.push(y, no); sel = y.id; }); return;
   }
-  if (act === 'new-action') { const a = mkAction(); mutate(() => { D.actions.push(a); n.actionId = a.id; }); select(n.id, true); return; }
+  if (act === 'new-action') { const a = mkAction(); mutate(() => { const old = n.actionId; D.actions.push(a); n.actionId = a.id; if (old) dropBlankActions([old]); }); select(n.id, true); return; }
   if (act === 'copy-action') { const a0 = actionById(n.actionId); if (!a0) return; const a = Object.assign({}, a0, {id:uid(), key:'', name:a0.name + ' (copy)'}); mutate(() => { D.actions.push(a); n.actionId = a.id; }); return; }
   if (!f.parent) return;
   const list = f.parent.children, i = list.indexOf(n);
@@ -3148,7 +3164,8 @@ function doAct(act){
     // deleting a step in a sequence keeps what came after it; deleting a decision removes its answers too
     const keep = n.type === 'decision' ? [] : n.children.filter(c => c.via === 'then');
     if (keep.length) { keep[0].via = n.via; if (n.via === 'answer') keep[0].answer = n.answer; }
-    mutate(() => { list.splice(i, 1, ...keep); sel = keep.length ? keep[0].id : f.parent.id; }); return;
+    const removed = n.type === 'decision' ? actionIdsIn(n) : (n.type === 'action' && n.actionId ? [n.actionId] : []);
+    mutate(() => { list.splice(i, 1, ...keep); sel = keep.length ? keep[0].id : f.parent.id; dropBlankActions(removed); }); return;
   }
   if (act === 'left' && canMoveLeft(f)) { mutate(() => swapWithPrev(f)); return; }
   if (act === 'right' && canMoveRight(f)) { mutate(() => swapWithPrev(findNode(nextInSeq(n).id))); return; }
@@ -3199,7 +3216,12 @@ panel.addEventListener('change', e => {
     else if (v.startsWith('k:')) { const k = v.slice(2), lib = t.side === 'prevention' ? BT.threats : BT.cons; if (own(lib, k)) it = {key:k, id:'', label:lib[k]}; }
     else if (v === '') it = {key:'', id:'', label:t.root};
     if (it) mutate(() => { t.rootKey = it.key; t.rootId = it.id; t.root = it.label; }); return; }
-  if (e.target.dataset.pickaction) { const f = findNode(sel); const v = e.target.value; if (f && (!v || actionById(v))) mutate(() => { f.node.actionId = v; }); return; }
+  if (e.target.dataset.pickaction) { const f = findNode(sel); let v = e.target.value; if (!f) return;
+    const lk = /^lib:([a-z0-9_]{1,60})$/.exec(v);
+    if (lk) { if (!own(LIB, lk[1])) return; const ex = D.actions.find(a => a.key === lk[1]); const a = ex || libAction(lk[1]);
+      mutate(() => { const old = f.node.actionId; if (!ex) D.actions.push(a); f.node.actionId = a.id; if (old && old !== a.id) dropBlankActions([old]); });
+      if (!ex) toast(`Added “${a.name}” to this file's action library`); return; }
+    if (!v || actionById(v)) mutate(() => { const old = f.node.actionId; f.node.actionId = v; if (old && old !== v) dropBlankActions([old]); }); return; }
   onField(e);
   if (editSnap && editSnap !== snapshot()) { pushUndo(editSnap); editSnap = snapshot(); }
   const k = e.target.dataset.bind;

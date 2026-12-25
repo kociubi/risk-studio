@@ -115,11 +115,11 @@ Back to [all journeys](README.md).
 
 ## D11 Manage the action library
 
-**Risk profiler · Works** · Tests: `dtree_basics`, `dtree_table_scope`
+**Risk profiler · Works** · Tests: `dtree_basics`, `dtree_table_scope`, `blank_actions`
 
 1. Select an action step: its ratings (disruption 1 to 5, time to implement, reversibility, evidence impact, tip-off risk, approval level, effort, effectiveness, cost) and framework reference are in the panel.
 2. Rate once: every tree that uses the action shows the same ratings. **Make a copy** splits a step off when it needs different ratings.
-3. **+ New library action** adds one; search finds starter actions to add (D14).
+3. **Library action** picks the step's action: this file's actions first, then the built-in starter actions, which are copied in with their ratings when picked. **+ New library action** adds a blank one; search also finds starter actions to add (D14). A blank action left unused when its step picks another, or is deleted, is removed.
 
 **Result:** one consistent set of rated actions across every tree in the file.
 
