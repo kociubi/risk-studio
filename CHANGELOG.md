@@ -8,7 +8,9 @@ Risk Studio uses [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 The version and its release date are set in one place, `VERSION` and `RELEASE_DATE` in `shared/workspace.js`. To release: change it, add an entry below, run `python tools/sync_shared.py`, and tag the commit `vX.Y.Z`. The version is separate from the `version` number inside saved files, which is the file format and changes only when the format does.
 
-## Unreleased
+## 0.10.0 - 2026-12-25
+
+Barrier decision trees, criteria and approvers on decision steps, 15 barrier starter trees, tabletop decision points about a barrier, the barrier status list, files opening in View, template and builder fixes, the first-page storage check, and the user guide. Saved files from 0.9.0 open as before. **File ▸ About Risk Studio…** now also links to the user guide.
 
 User guide: a full user guide, 27 pages with screenshots, in `docs/wiki/`. A GitHub Actions workflow (`.github/workflows/publish-wiki.yml`) copies it to the repository's wiki on every merge to main that changes it, so the wiki is a copy and its pages are edited in `docs/wiki/`.
 

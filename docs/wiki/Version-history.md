@@ -2,12 +2,12 @@ What changed in Risk Studio, in plain language. The full, detailed record is [CH
 
 ## Which version you have
 
-Choose **File ▸ About Risk Studio…** on any page. It shows the version and its release date, the copyright, and links to the source code and the license.
+Choose **File ▸ About Risk Studio…** on any page. It shows the version and its release date, the copyright, and links to this user guide, the source code and the license.
 
 ![About Risk Studio dialog](images/about.png)
 *File ▸ About Risk Studio… shows the version and release date.*
 
-The current version is **0.9.0**, released December 24, 2026. Changes made since then are listed under [Changes since 0.9.0](#changes-since-090) and will be part of the next version.
+The current version is **0.10.0**, released December 25, 2026. See [0.10.0](#0100-december-25-2026) for what it added.
 
 ## How version numbers work
 
@@ -21,9 +21,9 @@ Starting below 1.0.0 is deliberate. Version 1.0.0 will mark the point where the 
 
 Every file Risk Studio saves (bowtie, decision trees, tabletop, scenario, settings and template files) records `appVersion`, the version that wrote it. That's separate from the file's own `version` field, which is the file format and changes only when the format does. Older files without `appVersion` still open. See [Files and templates](Files-and-templates#versions-inside-files).
 
-## Changes since 0.9.0
+## 0.10.0 (December 25, 2026)
 
-These changes landed on December 25, 2026, after the 0.9.0 release.
+Saved files from 0.9.0 open as before. **File ▸ About Risk Studio…** now also links to this user guide.
 
 ### Decision trees about barriers
 
@@ -69,6 +69,7 @@ These changes landed on December 25, 2026, after the 0.9.0 release.
 
 ### Documentation
 
+- **This user guide.** 27 pages with screenshots, kept in the repository's `docs/wiki/` folder and copied to the wiki on every change.
 - The repository's `docs/journeys/` folder documents 103 user journeys for the two roles (risk profiler and risk stakeholder), each with its steps, result and tests.
 
 ## 0.9.0 (December 24, 2026)

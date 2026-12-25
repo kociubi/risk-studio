@@ -13,7 +13,7 @@ The split is not strict: a facilitator can sit in either role.
 
 ## Status
 
-Each journey has a status, from reading the code and Help (version 0.9.0). The checking phase confirms each one in the app.
+Each journey has a status, from reading the code and Help (version 0.10.0). The checking phase confirms each one in the app.
 
 - **Works**: the app supports the whole journey today.
 - **Partly**: a path exists, but with a gap that the journey names.
