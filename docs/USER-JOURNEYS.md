@@ -1,6 +1,6 @@
 # Key user journeys
 
-How a person moves through Risk Studio: starting a document, replacing it, and going from a bowtie to decision trees to a tabletop exercise, in both modes. How the pieces are built is in [ARCHITECTURE.md](ARCHITECTURE.md); this page follows the person.
+How a person moves through Risk Studio: starting a document, replacing it, and going from a bowtie to decision trees to a tabletop exercise, in both modes. How the pieces are built is in [ARCHITECTURE.md](ARCHITECTURE.md); this page follows the person. Every journey, page by page, is in [journeys/](journeys/README.md).
 
 Two rules hold on every page:
 
