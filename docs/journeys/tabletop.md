@@ -184,15 +184,15 @@ Back to [all journeys](README.md).
 
 **Result:** the risk picture improves after each exercise.
 
-## T19 See and export barrier implementation status for the threat path
+## T19 Export a barrier implementation status list
 
 **Risk profiler, Risk stakeholder · Target** · Tests: none
 
-**Today:** the exercise keeps each linked barrier's implementation status from the bowtie, but no list or output shows it next to the threat path.
+**Today:** the exercise keeps each linked barrier's implementation status from the bowtie, but no output lists it.
 
-**Intended flow:**
+**Intended flow (agreed Dec 25):**
 
-1. In **Scenario**, the threat path lists each barrier on it with its implementation status (implemented, in progress, planned, not implemented) next to its play setting.
-2. In **Present**, export the list as its own document, or as a section of the facilitator guide.
+1. In **Present**, export a barrier status list as its own document, separate from the other outputs.
+2. It lists every barrier in the exercise's bowtie, not only those on the threat path, with its implementation status (implemented, in progress, planned, not implemented); in effect a subset of the bowtie's table view.
 
-**Result:** the facilitator and players see which barriers on the path are really in place before deciding how each one plays.
+**Result:** an informational list the facilitator and players can see before deciding how each barrier plays. It may later become part of the after-action report.

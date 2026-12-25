@@ -17,6 +17,8 @@ Back to [all journeys](README.md).
 
 **Gap:** every page opens in **Edit** unless View was chosen on that page before, so a first-time viewer can change the document by accident. The file on disk is safe until they save over it.
 
+**Intended fix (agreed Dec 25):** opening a file switches the page to **View**; the reader switches to Edit when they mean to change it.
+
 ## S2 Read the content without the app
 
 **Risk stakeholder · Works** · Tests: `presentation_pdf`, `pptx_export`, `table_excel`, `tabletop_basics`
