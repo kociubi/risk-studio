@@ -12,6 +12,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 Bowtie View arrow keys: up and down now follow the drawn order (a barrier, then its escalation controls, then the factor, then the next row) and pick the nearest column on screen; Up retraces the same steps. Left and right from an escalation box move along the row.
 
+Docs: `docs/journeys/` documents 103 user journeys in seven areas (risk stakeholder, bowtie, decision trees, linking, tabletop, end to end, cross-cutting), each with its role, status, steps, result and tests, plus the barrier-first target model for decision trees. Journeys the app does not support yet are written as targets.
+
 Bowtie page, View mode: right-click a box for **Show details** (opens the Panel; greyed out when it is already open) or **Edit** (switches to Edit mode with the box still selected). The arrow keys move the selection from box to box following the drawn layout, so the Panel updates as you go.
 
 ## 0.9.0 - 2026-12-24
