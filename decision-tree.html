@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P/JV0vS2CaQQAj+7VZtnSL4KYscZF2oZV44xM4QMI6Q='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2j2oPbn4gHUrIySzC58ofTx0wA05Bl+RwT6uRhVGdN4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -1241,7 +1241,7 @@ const mkAction = (name = 'New action') => ({id:uid(), key:'', name, desc:'', pha
 // The tabletop planner links decision points to trees by this key.
 const newTreeKey = () => 't_' + Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, '0');
 function blankTree(name = 'New decision tree'){
-  return {id:uid(), key:newTreeKey(), name, side:'mitigation', domain:'cyber', root:'', rootKey:'', rootId:'', bowtie:'', mtd:'', rto:'', owner:'', desc:'', node:mkNode('trigger', 'What happened?')};
+  return {id:uid(), key:newTreeKey(), name, side:'mitigation', domain:'cyber', start:'item', root:'', rootKey:'', rootId:'', bowtie:'', mtd:'', rto:'', owner:'', desc:'', node:mkNode('trigger', 'What happened?')};
 }
 /* Links to the Bowtie page. A link names a bowtie item by its stable library key, its id in a linked bowtie file,
    or its label. Everything that comes from a bowtie file or from storage is untrusted and checked here. */
@@ -1281,12 +1281,22 @@ function linkStatus(l){
 }
 const rootOf = t => ({key:t.rootKey, id:t.rootId, label:t.root});
 function rootRows(t){ return D.btLink ? (t.side === 'prevention' ? D.btLink.threats : D.btLink.consequences) : []; }
+// A tree starts from a threat or consequence (start 'item', the side says which) or from a barrier (start 'barrier').
+// A barrier tree records the decision to use that barrier; it belongs to the barrier's threat or consequence through it.
+const isBarrierTree = t => !!t && t.start === 'barrier';
+const rootPrefix = t => isBarrierTree(t) ? 'Barrier: ' : t.side === 'prevention' ? 'Threat: ' : 'Consequence: ';
+// The linked bowtie's threat or consequence row a tree belongs to: its root row, or for a barrier tree the row that holds the barrier.
+function homeRow(t){
+  if (!D.btLink) return null;
+  const rows = [...D.btLink.threats, ...D.btLink.consequences], r = rootOf(t);
+  return (isBarrierTree(t) ? rows.find(row => row.barriers.some(b => sameItem(b, r))) : rows.find(row => sameItem(row, r))) || null;
+}
 // Barrier choices for an action: the linked bowtie's barriers (the tree's own threat or consequence first), then the library.
 function barrierChoices(t){
   const out = [];
   if (D.btLink) {
     const rows = [...D.btLink.threats, ...D.btLink.consequences];
-    const r0 = rows.find(r => sameItem(r, rootOf(t)));
+    const r0 = homeRow(t);
     for (const r of r0 ? [r0, ...rows.filter(x => x !== r0)] : rows) for (const b of r.barriers) if (!out.some(x => sameItem(x.l, b))) out.push({l:b, group:r.label});
   }
   for (const [k, v] of Object.entries(BT.barriers)) if (!out.some(x => sameItem(x.l, {key:k, label:v}))) out.push({l:{key:k, id:'', label:v}, group:'Bowtie library'});
@@ -1300,8 +1310,8 @@ const LP = {open:false, scope:'', cat:'all', q:''};
 function lpScopes(t){
   const out = [];
   if (D.btLink) {
-    const r0 = [...D.btLink.threats, ...D.btLink.consequences].find(r => sameItem(r, rootOf(t)));
-    if (r0) out.push(['tree', 'This ' + (t.side === 'prevention' ? 'threat' : 'consequence')]);
+    const r0 = homeRow(t);
+    if (r0) out.push(['tree', 'This ' + (D.btLink.threats.includes(r0) ? 'threat' : 'consequence')]);
     out.push(['bowtie', 'Linked bowtie']);
   }
   out.push(['lib', 'Library']);
@@ -1314,7 +1324,7 @@ function lpChoices(t){
   if (LP.scope === 'lib') out = Object.entries(BT.barriers).filter(([k]) => LP.cat === 'all' || libCat(k) === LP.cat).map(([k, v]) => ({l:{key:k, id:'', label:v}, group:LP_CATS[libCat(k)]}));
   else {
     const rows = [...D.btLink.threats, ...D.btLink.consequences];
-    const use = LP.scope === 'tree' ? rows.filter(r => sameItem(r, rootOf(t))) : rows;
+    const r0 = LP.scope === 'tree' ? homeRow(t) : null, use = LP.scope === 'tree' ? rows.filter(r => r === r0) : rows;
     out = []; for (const r of use) for (const b of r.barriers) if (!out.some(x => sameItem(x.l, b))) out.push({l:b, group:r.label});
   }
   const q = LP.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1395,7 +1405,7 @@ function normalize(d){
     if (!node) node = mkNode('trigger', 'What happened?');
     node.type = 'trigger'; node.via = 'then';
     let key = okKey(t.key) || newTreeKey(); if (tkeys.has(key)) { let i = 2; while (tkeys.has(key.slice(0, 55) + '_' + i)) i++; key = key.slice(0, 55) + '_' + i; } tkeys.add(key);
-    trees.push({id, key, name:str(t.name, 200) || 'Untitled tree', side:t.side === 'prevention' ? 'prevention' : 'mitigation', domain:t.domain === 'outage' ? 'outage' : 'cyber',
+    trees.push({id, key, name:str(t.name, 200) || 'Untitled tree', side:t.side === 'prevention' ? 'prevention' : 'mitigation', domain:t.domain === 'outage' ? 'outage' : 'cyber', start:t.start === 'barrier' ? 'barrier' : 'item',
       root:str(t.root, 300), rootKey:okKey(t.rootKey), rootId:okId(t.rootId), bowtie:str(t.bowtie, 300), mtd:str(t.mtd, 60), rto:str(t.rto, 60), owner:str(t.owner, 120), desc:str(t.desc), node});
   }
   if (!trees.length) trees.push(blankTree());
@@ -2148,7 +2158,7 @@ function buildSVG(opts){
   let minX = -10, minY = -10, maxX = L.width + 10, maxY = L.height + 10;
   // title above the tree
   const title = `<text x="0" y="-46" font-family='${FONT}' font-size="18" font-weight="700" fill="${T.ink}">${esc(t.name)}</text>` +
-    `<text x="0" y="-24" font-family='${FONT}' font-size="12" fill="${T.muted}">${esc([t.side === 'prevention' ? 'Prevention side' : 'Mitigation side', t.root ? (t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + t.root : '', t.rto ? 'RTO ' + t.rto : '', t.mtd ? 'MTD ' + t.mtd : ''].filter(Boolean).join(' · '))}</text>`;
+    `<text x="0" y="-24" font-family='${FONT}' font-size="12" fill="${T.muted}">${esc([t.side === 'prevention' ? 'Prevention side' : 'Mitigation side', t.root ? rootPrefix(t) + t.root : '', t.rto ? 'RTO ' + t.rto : '', t.mtd ? 'MTD ' + t.mtd : ''].filter(Boolean).join(' · '))}</text>`;
   minY = -70;
   maxX = Math.max(maxX, tw(t.name, 18, 700) + 10);
   let legend = '';
@@ -2333,17 +2343,36 @@ function renderPanel(){
   h += `<h3>Tips</h3><div class="hint">Double-click a box to edit its text. <kbd>Tab</kbd> adds a next step, <kbd>Enter</kbd> edits, <kbd>Del</kbd> deletes, <kbd>Esc</kbd> deselects. An “if not possible” step replaces the one before it, then the tree carries on from that step's next step.</div>`;
   p.innerHTML = h;
 }
+// The barrier a barrier tree starts from: the linked bowtie's barriers, grouped by their threat or consequence, then the library.
+function btRowsAll(){ return D.btLink ? [...D.btLink.threats.map(r => ['Threat', r]), ...D.btLink.consequences.map(r => ['Consequence', r])] : []; }
+function barrierRootPicker(t){
+  const r = rootOf(t); let found = false, opts = '';
+  btRowsAll().forEach(([kind, row], ri) => {
+    if (!row.barriers.length) return;
+    opts += `<optgroup label="${esc(kind + ': ' + (row.label || row.key || row.id))}">` + row.barriers.map((b, bi) => { const on = !found && sameItem(b, r); if (on) found = true; return `<option value="b:${ri}:${bi}"${on ? ' selected' : ''}>${esc(linkLabel(b))}</option>`; }).join('') + `</optgroup>`;
+  });
+  const libOn = !found && own(BT.barriers, t.rootKey);
+  let h = `<label class="f">Bowtie barrier</label><select data-rootpick="1"><option value="">${t.root && !found && !libOn ? esc(t.root) + ' (not linked)' : '— not linked —'}</option>${opts}` +
+    `<optgroup label="Bowtie library">` + Object.entries(BT.barriers).map(([k, v]) => `<option value="k:${esc(k)}"${libOn && t.rootKey === k ? ' selected' : ''}>${esc(v)}</option>`).join('') + `</optgroup></select>`;
+  const hr = homeRow(t);
+  h += `<div class="hint">${hr ? `On the ${D.btLink.threats.includes(hr) ? 'threat' : 'consequence'} <b>${esc(hr.label || hr.key || '')}</b> of <b>${esc(D.btLink.title)}</b>. ` : ''}This tree records the decision to use the barrier: the criteria and choices and, when a person decides, who approves. Whether the barrier exists at all is its implementation status on the Bowtie page.</div>`;
+  return h;
+}
 function treePanel(){
   const t = tree(), S = D.settings;
   let nA = 0, nQ = 0; walkNodes(t.node, n => { if (n.type === 'action') nA++; if (n.type === 'decision') nQ++; });
   let h = `<h2><span class="dot" style="background:${ACCENT}"></span>Decision tree</h2>`;
   h += `<div class="stats"><div class="stat"><b>${nQ}</b><span>decisions</span></div><div class="stat"><b>${nA}</b><span>action steps</span></div><div class="stat"><b>${D.actions.length}</b><span>library actions</span></div><div class="stat"><b>${D.trees.length}</b><span>trees in file</span></div></div>`;
   let b = fText('Tree name', t.id, 'name', t.name);
-  b += `<div class="attrgrid"><div>${fSelect('Bowtie side', t.id, 'side', t.side, [['prevention', 'Prevention (threat)'], ['mitigation', 'Mitigation (consequence)']])}</div><div>${fSelect('Incident type', t.id, 'domain', t.domain, [['cyber', 'Cyber'], ['outage', 'Operational outage']])}</div></div>`;
+  const startVal = isBarrierTree(t) ? 'barrier' : t.side === 'prevention' ? 'threat' : 'consequence';
+  b += `<div class="attrgrid"><div><label class="f">Starts from</label><select data-startpick="1">` + [['barrier', 'A barrier'], ['threat', 'A threat (prevention)'], ['consequence', 'A consequence (mitigation)']].map(([v, l]) => `<option value="${v}"${v === startVal ? ' selected' : ''}>${l}</option>`).join('') + `</select></div><div>${fSelect('Incident type', t.id, 'domain', t.domain, [['cyber', 'Cyber'], ['outage', 'Operational outage']])}</div></div>`;
+  if (isBarrierTree(t)) b += barrierRootPicker(t);
+  else {
   const rows = rootRows(t), lib = t.side === 'prevention' ? BT.threats : BT.cons, rk = rows.findIndex(r => sameItem(r, rootOf(t)));
   b += `<label class="f">${t.side === 'prevention' ? 'Bowtie threat' : 'Bowtie consequence'}</label><select data-rootpick="1"><option value="">${t.root && rk < 0 && !own(lib, t.rootKey) ? esc(t.root) + ' (not linked)' : '— not linked —'}</option>` +
     (rows.length ? `<optgroup label="${esc(D.btLink.title)}">` + rows.map((r, i) => `<option value="s:${i}"${i === rk ? ' selected' : ''}>${esc(r.label || r.key || r.id)}</option>`).join('') + `</optgroup>` : '') +
     `<optgroup label="Bowtie library">` + Object.entries(lib).map(([k, v]) => `<option value="k:${esc(k)}"${rk < 0 && t.rootKey === k ? ' selected' : ''}>${esc(v)}</option>`).join('') + `</optgroup></select>`;
+  }
   b += fText('Label shown on this tree', t.id, 'root', t.root);
   b += `<div class="attrgrid"><div>${fText('RTO', t.id, 'rto', t.rto)}</div><div>${fText('MTD', t.id, 'mtd', t.mtd)}</div></div>`;
   b += `<div class="hint">Recovery time objective and maximum tolerable downtime of the affected service (NIST SP 800-34). Compare them with each action's time to implement.</div>`;
@@ -2356,7 +2385,7 @@ function treePanel(){
   bl += fText('Bowtie diagram note (file or title)', t.id, 'bowtie', t.bowtie);
   bl += `<div class="hint">On the Bowtie page, select a barrier, threat or consequence and click <b>Open in Decision trees</b> to see the actions and trees linked to it.</div>`;
   h += sec('btlink', 'Bowtie link', bl, D.btLink ? '<span class="cnt">linked</span>' : '');
-  h += sec('trees', 'Trees in this file', `<div class="treelist">` + D.trees.map(x => `<div class="vlink${x.id === t.id ? ' on' : ''}" data-tree="${esc(x.id)}">${esc(x.name)}<small>${x.side === 'prevention' ? 'Prevention' : 'Mitigation'}</small><button class="xdel edit-only" data-deltree="${esc(x.id)}" title="Delete this tree" aria-label="Delete tree ${esc(x.name)}">✕</button></div>`).join('') + `</div>` +
+  h += sec('trees', 'Trees in this file', `<div class="treelist">` + D.trees.map(x => `<div class="vlink${x.id === t.id ? ' on' : ''}" data-tree="${esc(x.id)}">${esc(x.name)}<small>${isBarrierTree(x) ? 'Barrier' : x.side === 'prevention' ? 'Prevention' : 'Mitigation'}</small><button class="xdel edit-only" data-deltree="${esc(x.id)}" title="Delete this tree" aria-label="Delete tree ${esc(x.name)}">✕</button></div>`).join('') + `</div>` +
     `<div class="actions"><button data-act="add-tree">+ Blank tree</button><button data-act="dup-tree">Duplicate</button><button class="danger" data-act="del-tree">Delete tree</button>${D.trees.length > 1 ? '<button class="danger" data-act="clear-trees">Delete all trees</button>' : ''}</div><div class="hint">Deleting a tree is undoable. Tabletop decision points that used it keep their question and show a warning until you pick another tree. The last tree is replaced by a blank one.</div>` +
     fText('File title', 'file', 'title', D.title), `<span class="cnt">${D.trees.length}</span>`);
   h += sec('show', 'Show', showFields(S));
@@ -2395,8 +2424,8 @@ function viewBody(){
   const f = findNode(sel);
   if (!f) {
     const t = tree();
-    return `<div class="vtitle">${esc(t.name)}</div><div class="badges">${badge(t.side === 'prevention' ? 'Prevention side' : 'Mitigation side')}${badge(t.domain === 'outage' ? 'Operational outage' : 'Cyber')}${t.rto ? badge('RTO ' + t.rto) : ''}${t.mtd ? badge('MTD ' + t.mtd) : ''}</div>` +
-      (t.root ? `<div class="hint">${t.side === 'prevention' ? 'Threat' : 'Consequence'}: ${esc(t.root)}</div>` : '') + `<div class="md">${md(t.desc)}</div>` + sec('key', 'How to read the boxes', keyHTML()) +
+    return `<div class="vtitle">${esc(t.name)}</div><div class="badges">${isBarrierTree(t) ? badge('Starts from a barrier') : ''}${badge(t.side === 'prevention' ? 'Prevention side' : 'Mitigation side')}${badge(t.domain === 'outage' ? 'Operational outage' : 'Cyber')}${t.rto ? badge('RTO ' + t.rto) : ''}${t.mtd ? badge('MTD ' + t.mtd) : ''}</div>` +
+      (t.root ? `<div class="hint">${esc(rootPrefix(t))}${esc(t.root)}</div>` : '') + `<div class="md">${md(t.desc)}</div>` + sec('key', 'How to read the boxes', keyHTML()) +
       `<div class="hint">Click any box to read its details. Use the filter to find, for example, reversible actions that take under an hour and need no executive approval.</div>`;
   }
   const n = f.node;
@@ -2754,7 +2783,8 @@ const HELP = {
 <ul><li>Use Chrome or Edge: other browsers can't save back to a file or auto-save. Your work is kept in this browser tab as you edit (<b>Keep work in this tab only</b>, on by default), so <b>save to a file before you close the tab</b>, and a new browser tab always opens blank. <b>File ▸ Restore last session</b> brings the last draft back. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched. To keep work in the browser's storage after the tab closes, turn off <b>Keep work in this tab only</b> in <b>File ▸ Settings…</b> (more in the <b>Standalone and end-to-end scenarios</b> Help tab).</li>
 <li>The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools. <b>Tabletop</b> plans an exercise from a bowtie and these trees, and links decision points to a tree by its key.</li></ul>
 <h4>Link to the bowtie</h4>
-<ul><li>Each tree starts from a bowtie <b>threat</b> (prevention) or <b>consequence</b> (mitigation). Pick it in the tree panel.</li>
+<ul><li>Each tree starts from a bowtie <b>barrier</b>, <b>threat</b> (prevention) or <b>consequence</b> (mitigation): pick it under <b>Starts from</b> in the tree panel.</li>
+<li>A <b>barrier tree</b> records the decision to use that barrier: the situation, the criteria and choices and, when a person decides, who approves. On the Bowtie page, select a barrier and click <b>+ New decision tree</b> (or right-click it and pick <b>New decision tree</b>): this page opens with a first draft of the decision, linked to the barrier and its library action. Undo removes it. A barrier that has a tree shows a small tree mark on its box, and <b>Open decision tree</b> in its panel or right-click menu opens it here.</li>
 <li>Each library action lists the <b>bowtie barriers</b> it supports. Starter actions come linked to Bowtie library barriers, so they match any bowtie built from its templates.</li>
 <li><b>Use the bowtie open on the Bowtie page</b> or <b>Link a bowtie file</b> to pick from your own diagram's threats, consequences and barriers, including ones you added yourself.</li>
 <li><b>+ Link a barrier…</b> opens a picker. <b>This threat</b> (or consequence) shows only the barriers on this tree's row of the linked bowtie, <b>Linked bowtie</b> shows all of its barriers, and <b>Library</b> lists the Bowtie library by category. Type in the search box to narrow any of them.</li>
@@ -3107,6 +3137,14 @@ panel.addEventListener('input', onField);
 panel.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('filters')) { render.fltOpen = d.open; return; } if (!d.dataset || !d.dataset.sec) return; SECS[d.dataset.sec] = d.open; try { RS.store.setItem(SECS_KEY, JSON.stringify(SECS)); } catch(err) {} }, true);
 panel.addEventListener('change', e => {
   if (e.target.id === 'lpCat') { if (own(LP_CATS, e.target.value)) LP.cat = e.target.value; renderPanel(); return; }
+  if (e.target.dataset.startpick) { const t = tree(), v = e.target.value, was = isBarrierTree(t) ? 'barrier' : t.side === 'prevention' ? 'threat' : 'consequence';
+    if (v !== was && ['barrier', 'threat', 'consequence'].includes(v)) mutate(() => { t.start = v === 'barrier' ? 'barrier' : 'item'; if (v === 'threat') t.side = 'prevention'; if (v === 'consequence') t.side = 'mitigation'; t.rootKey = ''; t.rootId = ''; });
+    renderPanel(); return; }
+  if (e.target.dataset.rootpick && isBarrierTree(tree())) { const t = tree(), v = e.target.value; let it = null, side = '';
+    if (v.startsWith('b:')) { const [ri, bi] = v.slice(2).split(':').map(Number), row = (btRowsAll()[ri] || [])[1], b = row && row.barriers[bi]; if (b) { it = {key:b.key, id:b.id, label:linkLabel(b)}; side = D.btLink.threats.includes(row) ? 'prevention' : 'mitigation'; } }
+    else if (v.startsWith('k:')) { const k = v.slice(2); if (own(BT.barriers, k)) it = {key:k, id:'', label:BT.barriers[k]}; }
+    else if (v === '') it = {key:'', id:'', label:t.root};
+    if (it) mutate(() => { t.rootKey = it.key; t.rootId = it.id; t.root = it.label; if (side) t.side = side; }); return; }
   if (e.target.dataset.rootpick) { const t = tree(), v = e.target.value; let it = null;
     if (v.startsWith('s:')) it = rootRows(t)[Number(v.slice(2))];
     else if (v.startsWith('k:')) { const k = v.slice(2), lib = t.side === 'prevention' ? BT.threats : BT.cons; if (own(lib, k)) it = {key:k, id:'', label:lib[k]}; }
@@ -3446,6 +3484,7 @@ function treeUsesAny(t, ids){ let hit = false; walkNodes(t.node, n => { if (n.ty
 function applyHash(){
   let p; try { p = new URLSearchParams(location.hash.slice(1)); } catch(e) { return; }
   if (p.get('open') === 'tabletop') { try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} takeHandoff(p); return; }
+  if (p.get('bnew')) { try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} startBarrierTree({key:p.get('key'), id:p.get('id'), label:(p.get('label') || '').slice(0, 300), side:p.get('side')}); return; }
   const bar = (p.get('barrier') || '').slice(0, 300), root = (p.get('root') || '').slice(0, 300), tr = (p.get('tree') || '').slice(0, 300);
   if (!bar && !root && !tr) return;
   let keep = null;
@@ -3462,6 +3501,40 @@ function applyHash(){
     else { if (!treeUsesAny(tree(), ids)) { const t = D.trees.find(x => treeUsesAny(x, ids)); if (t) D.cur = t.id; } toast(ids.size + (ids.size > 1 ? ' actions are' : ' action is') + ' linked to this barrier'); }
   }
   sel = keep; persist(); setMode('view'); requestAnimationFrame(() => { fit(); if (keep) select(keep); });
+}
+// From the Bowtie page (a barrier's panel or right-click menu): #bnew=1&key=&id=&label=&side= starts a decision tree for that
+// barrier, or shows the one this file already has. A new tree gets a first draft of the decision: the situation, whether the
+// criteria for using the barrier are met, and the barrier's library action (an existing action linked to the barrier, or a
+// new one). Everything in the link is untrusted: keys and ids are checked, the label is plain text.
+function startBarrierTree(ref){
+  const r = {key:okKey(ref.key), id:okId(ref.id), label:str(ref.label, 300).trim()};
+  if (!r.key && !r.id && !r.label) return;
+  const have = D.trees.filter(t => isBarrierTree(t) && sameItem(rootOf(t), r));
+  if (have.length) {
+    if (!have.some(t => t.id === D.cur)) D.cur = have[0].id;
+    sel = null; persist(); setMode('edit'); requestAnimationFrame(fit);
+    toast(have.length > 1 ? have.length + ' trees start from this barrier. Pick one in the tree list.' : 'Opened the decision tree for this barrier');
+    return;
+  }
+  const lbl = r.label || (r.key && own(BT.barriers, r.key) ? BT.barriers[r.key] : '') || 'this barrier';
+  let made = null;
+  mutate(() => {
+    if (!RS.isOn() && !D.btLink) { let raw = null; try { raw = JSON.parse(RS.store.getItem(RS.key('bowtie'))); } catch(e) {} const snap = raw ? bowtieSnapshot(raw) : null; if (snap) D.btLink = snap; }
+    if (treesEmpty(D)) D.trees = [];
+    let a = D.actions.find(x => x.links.some(l => sameItem(l, r)));
+    if (!a) { a = mkAction(lbl); a.links = [{key:r.key, id:r.id, label:lbl}]; D.actions.push(a); }
+    const t = blankTree(('Use: ' + lbl).slice(0, 200));
+    Object.assign(t, {start:'barrier', side:ref.side === 'prevention' ? 'prevention' : 'mitigation', rootKey:r.key, rootId:r.id, root:lbl});
+    const trig = mkNode('trigger', 'Situation that may call for: ' + lbl);
+    const q = mkNode('decision', 'Are the criteria for using it met?');
+    const yes = mkNode('action', '', 'answer'); yes.answer = 'Yes'; yes.actionId = a.id; yes.children = [mkNode('outcome', 'Barrier in use: monitor it and report')];
+    const no = mkNode('outcome', 'Do not use it now: keep monitoring and check the criteria again', 'answer'); no.answer = 'No';
+    q.children = [yes, no]; trig.children = [q]; t.node = trig;
+    D.trees.push(t); D.cur = t.id; sel = null; made = t;
+  });
+  if (!made) return;
+  setMode('edit'); requestAnimationFrame(fit);
+  toast('Started a decision tree for “' + lbl + '” (Undo removes it)');
 }
 // Show a tree by its key (or id) and select a step in it: by node id, else by its position in reading order (the
 // tabletop keeps both; starter trees get new node ids each time they are built, so the position is what still matches).
@@ -3652,7 +3725,7 @@ const GS = makeGlobalSearch({
   collect(){
     const out = [], sec = 'In this file';
     for (const t of D.trees) {
-      out.push({sec, kind:'tree', color:'#4f46e5', label:t.name, crumb:(t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + (t.root || '—'), fields:[['name', t.name], ['threat or consequence', t.root], ['description', gsPlain(t.desc)], ['owner', t.owner]], go:'Open', pick:() => gsTree(t.id)});
+      out.push({sec, kind:'tree', color:'#4f46e5', label:t.name, crumb:rootPrefix(t) + (t.root || '—'), fields:[['name', t.name], ['threat or consequence', t.root], ['description', gsPlain(t.desc)], ['owner', t.owner]], go:'Open', pick:() => gsTree(t.id)});
       walkNodes(t.node, (n, p) => {
         if (n.type === 'action') { const a = actionById(n.actionId); if (a) return; }   // linked steps are found through their action
         const kind = n.type === 'action' ? 'step' : n.type;
