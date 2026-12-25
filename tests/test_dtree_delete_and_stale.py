@@ -13,7 +13,7 @@ async def main():
         await pg.goto(APP_URL); await pg.wait_for_timeout(300)
         await pg.click('#bWsMode'); await pg.click('#mFoot [data-wsb="2"]'); await pg.wait_for_timeout(1200)
         old = await ctx.new_page(); await old.goto(DTREE_URL); await old.wait_for_timeout(500)
-        assert len(await old.evaluate("() => D.trees")) == 2
+        assert await old.evaluate("() => D.trees.filter(t => t.start !== 'barrier').length") == 2   # plus barrier starter trees for the bowtie's barriers
         await pg.goto(TABLETOP_URL); await pg.wait_for_timeout(1200)
         await pg.click('#wsMore'); await pg.wait_for_timeout(200); await pg.click('#wsbar [data-ws="new"]'); await pg.wait_for_timeout(700)
         await pg.click('[data-tpl="__blank"]'); await pg.wait_for_timeout(1200)

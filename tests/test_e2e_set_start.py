@@ -33,8 +33,8 @@ async def main():
         on = await pg.evaluate("[RS.isOn(), RS.list().length, document.getElementById('toast').textContent]"); print('started', on); assert on[0] and on[1] == 1 and on[2].startswith('New scenario'), on
         # Decision trees opens on the set's first tree
         await pg.goto(DTREE_URL); await pg.wait_for_timeout(800)
-        cur = await pg.evaluate(f"() => [D.trees.findIndex(t => t.id === D.cur), D.trees.length, D.trees[0].name, RS.SETS['{sid}'].trees.length]"); print('trees', cur)
-        assert cur[0] == 0 and cur[1] == cur[3], cur
+        cur = await pg.evaluate(f"() => [D.trees.findIndex(t => t.id === D.cur), D.trees.filter(t => t.start !== 'barrier').length, D.trees[0].name, RS.SETS['{sid}'].trees.length, D.trees[0].start || 'item']"); print('trees', cur)
+        assert cur[0] == 0 and cur[1] == cur[3] and cur[4] == 'item', cur   # the set's own trees first; barrier starter trees follow
         print('errors', errs); assert not errs, errs
         await b.close()
 asyncio.run(main())

@@ -54,7 +54,7 @@ async def main():
             await pg.goto(APP_URL); await pg.wait_for_timeout(150)
             await pg.evaluate("id => { const t = TEMPLATES.find(t => t.id === id); RS.create(t.name, {bowtie:buildFromSpec(Object.assign({}, t))}, id); }", id)
             await pg.goto(DTREE_URL); await pg.wait_for_timeout(200)
-            keys = await pg.evaluate("() => D.trees.map(t => t.key)"); assert keys == s['trees'], (id, keys)
+            keys = await pg.evaluate("() => D.trees.filter(t => t.start !== 'barrier').map(t => t.key)"); assert keys == s['trees'], (id, keys)   # barrier starter trees follow the set's own
             await pg.goto(TABLETOP_URL); await pg.wait_for_timeout(300)
             r = await pg.evaluate("""() => { const X = __tabletop.X; let inj = 0, dec = 0, decTree = 0, noOpt = 0, br = 0;
                 for (const m of X.modules) for (const it of m.items) { const all = [it]; if (it.kind === 'branch') { br++; it.tracks.forEach(t => all.push(...t.items)); }

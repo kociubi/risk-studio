@@ -51,7 +51,7 @@ async def main():
         sc = await pg.evaluate("() => [RS.list().length, RS.active().seed, D.title, document.querySelector('#wsSel').selectedOptions[0].textContent]")
         print('new scenario', sc); assert sc == [2, 'ransomware', 'Ransomware attack on corporate IT', 'Ransomware attack on corporate IT'], sc
         await pg.goto(DTREE_URL); await pg.wait_for_timeout(300)
-        t2 = await pg.evaluate("() => [D.trees.map(t => t.key), D.btLink.title]"); print('set trees', t2); assert t2 == [['ransomware', 'priv'], 'Ransomware attack on corporate IT'], t2
+        t2 = await pg.evaluate("() => [D.trees.filter(t => t.start !== 'barrier').map(t => t.key), D.btLink.title, D.trees.filter(t => t.start === 'barrier').length]"); print('set trees', t2); assert t2[:2] == [['ransomware', 'priv'], 'Ransomware attack on corporate IT'] and t2[2] > 0, t2
         # a tree change on the trees page reaches the tabletop
         await pg.evaluate("() => { mutate(() => { D.trees[0].name = 'Renamed ransomware tree'; }); }")
         await pg.goto(TABLETOP_URL); await pg.wait_for_timeout(400)
