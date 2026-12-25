@@ -127,7 +127,7 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 
 **Result:** the barrier has its decision tree, and the bowtie shows a tree mark on its box.
 
-**Not yet:** the builder (D3) or AI, and decision fields for the criteria, the evidence needed and the approver.
+**Not yet:** the builder (D3) or AI.
 
 ## L12 Create a tree from an escalation factor
 
@@ -158,12 +158,11 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 
 ## L15 Use a barrier tree in a tabletop
 
-**Risk profiler · Partly** · Tests: `tabletop_barrier_decisions`
+**Risk profiler · Works** · Tests: `tabletop_barrier_decisions`, `tree_criteria`
 
 1. In the tabletop's **Scenario** step, a barrier on the threat path set to **let players decide** shows whether it has a decision tree and offers **+ Decision point**. In **Decision points**, **About a barrier** does the same for any barrier in the bowtie.
 2. The barrier's tree (a tree that starts from it, matched by key) is linked, and the question ("Use … now?") and options are filled from it. The decision point shows the barrier's implementation status and how it plays.
-3. The facilitator guide names the barrier, with its status and how it plays, and includes the tree excerpt. Checks flag a barrier tree that no decision point uses.
+3. The facilitator guide and participant handout name the barrier, with its status and how it plays, and the linked decision step's criteria, evidence needed and approver; the facilitator guide also includes the tree excerpt. Checks flag a barrier tree that no decision point uses.
 
 **Result:** the exercise tests the decision process that would really be used.
 
-**Not yet:** criteria, evidence and approver fields in the tree, to become the decision point's discussion.
