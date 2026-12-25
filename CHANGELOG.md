@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+First page of a tab: when it finds the browser storage completely empty, it reloads once to check. Chromium can give a page opened from disk a blank, separate storage, and on the first page of a tab that couldn't be told apart from a new browser, so what was done there could be lost. A brand-new browser now loads its first page twice.
+
 Settings lists stay in the browser: with **Keep work in this tab only** on, the Bowtie page's owners, custom applications and hosting choices now stay in the browser like the other settings, so a new tab has them. A tab that still holds them from an earlier version moves them once. Owner names therefore stay in the browser after the tab closes, until **Clear data from this browser…**.
 
 Criteria and approver on decision steps: each decision can list its criteria, the evidence needed and its approver (the same levels as an action's approval, or none when it is automated on the criteria). The diagram shows the approver and the number of criteria. Walk through lets you tick the criteria that are met, asks who approved, and records both in the decision log and its export. The tabletop's facilitator guide and handout show them with a decision point linked to that step. The 15 barrier starter trees come with criteria and approvers, and AI drafts can include them.
