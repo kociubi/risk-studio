@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rcagYWRyxPQnxkEPmjr4zmZ3e5qvm7LnZFD+LlgcWNs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sIc2j/C5PI2gs8uV3EWQuJavU0FxRS0Cma8BL+Q4mJs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -329,6 +329,7 @@ body.table-mode #bAddTree{display:none}
 .wlog li{margin:6px 0}
 .wlog time{color:var(--muted);font-size:11.5px;margin-right:4px}
 .wnote{width:100%;margin-top:14px}
+.wcrit{margin-top:12px;display:flex;flex-direction:column;gap:4px}.wcrit b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#6b7280)}
 #tbl .btable td select{min-width:116px}#tbl .btable td.c-time select,#tbl .btable td.c-effort select,#tbl .btable td.c-cost select,#tbl .btable td.c-tipoff select,#tbl .btable td.c-effect select{min-width:104px}#tbl .btable td.c-reversible select,#tbl .btable td.c-approval select,#tbl .btable td.c-evidence select{min-width:150px}#tbl .btable td.c-ref,#tbl .btable td.c-owner,#tbl .btable td.c-barriers{min-width:150px}
 #gsearch{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:60;display:flex;justify-content:center;align-items:flex-start;padding-top:9vh}
 #gsearch[hidden]{display:none}
@@ -520,13 +521,14 @@ const RS = (() => {
   // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
   // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
   // and other pages can't read them, the three Risk Studio pages still share them in this tab, and they are gone when the
-  // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
+  // tab closes. Only the switch itself, display settings (panels, modes, sections) and the Bowtie page's settings lists
+  // (owners, custom applications, hosting choices: settings, not work) stay in localStorage.
   // riskstudio.storage is 'tab' (on) or 'browser' (off); anything else counts as off. When it is missing, a browser with
   // no Risk Studio work in localStorage starts with it on; a browser that already holds work from before keeps using
   // localStorage until the person answers once whether to move that work into the tab (askToMove(), in init()), so
   // nothing they have is moved, or lost when the tab closes, without their say.
   const STORE_KEY = 'riskstudio.storage', ASKED = 'riskstudio.storageAsked';
-  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls|display\.(bowtie|trees))|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls|display\.(bowtie|trees))|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc)|bowtie-studio\.(owners|apps|hosting))$/;
   // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
   // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
   // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
@@ -782,8 +784,16 @@ const RS = (() => {
     if (act === 'delete') ask('Delete this scenario?', `<p>This deletes <b>${e(w.name)}</b> from this browser: its bowtie, decision trees and tabletop exercise.</p><p class="hint">Files you saved are not touched. Save a scenario file first if you may want it back.</p>`,
       [{label:'Cancel'}, {label:'Save scenario file first', go:saveFile}, {label:'Delete', primary:true, go:() => { remove(w.id); reload(); }}]);
   }
+  // The Bowtie page's settings lists used to follow tab-only storage into the tab. Now they stay in the browser, so a tab
+  // that still holds them in sessionStorage moves them to localStorage once, unless the browser already has its own.
+  const LIST_KEYS = ['bowtie-studio.owners', 'bowtie-studio.apps', 'bowtie-studio.hosting'];
+  function keepListsInBrowser(){
+    if (reloading) return;
+    for (const k of LIST_KEYS) { try { const v = sessionStorage.getItem(k); if (v == null) continue; if (localStorage.getItem(k) == null) localStorage.setItem(k, v); sessionStorage.removeItem(k); } catch(err) {} }
+  }
   function init(c){
     cfg = Object.assign(cfg, c);
+    keepListsInBrowser();
     renderBar(); announce();
     const rb = document.getElementById('bRestoreLast'); if (rb) rb.style.display = hasLast() ? '' : 'none';
     const bar = document.getElementById('wsbar'), mb = document.getElementById('bWsMode');
@@ -869,7 +879,7 @@ const RS = (() => {
 <ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
 <h4>Keeping your work in this tab only</h4>
 <ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
-<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your settings stay in the browser: display options, view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
@@ -1249,7 +1259,11 @@ let uidN = 0;
 const uid = () => 'n' + Date.now().toString(36) + (uidN++).toString(36) + Math.random().toString(36).slice(2,5);
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const defaultSettings = () => ({theme:'light', showBadges:true, showDesc:false, legend:true});
-const mkNode = (type, label = '', via = 'then') => ({id:uid(), type, label, desc:'', via, answer:'', actionId:'', timebox:'', children:[]});
+const mkNode = (type, label = '', via = 'then') => Object.assign({id:uid(), type, label, desc:'', via, answer:'', actionId:'', timebox:'', children:[]}, type === 'decision' ? {criteria:'', evidenceNeeded:'', approver:''} : {});
+// A decision step's criteria (one per line in n.criteria), the evidence needed and who approves it (an APPR level; empty when
+// the decision is automated on criteria or needs no approval).
+const critList = n => String((n && n.criteria) || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20);
+const decFields = (src, type) => type === 'decision' ? {criteria:str(src.criteria, 2000), evidenceNeeded:str(src.evidenceNeeded, 1000), approver:pick(APPR, src.approver)} : {};
 const mkAction = (name = 'New action') => ({id:uid(), key:'', name, desc:'', phase:'contain', cat:'', disruption:'', time:'', reversible:'', evidence:'', tipoff:'', effort:'', approval:'', effect:'', cost:'', owner:'', ref:'', barriers:'', links:[]});
 // A tree's stable key: the starter template id for starter trees, otherwise made once and kept in the file.
 // The tabletop planner links decision points to trees by this key.
@@ -1423,7 +1437,7 @@ function normNode(n, depth, ids, actionIds){
   if (!n || typeof n !== 'object' || depth > 40 || normN++ > 3000) return null;
   let id = str(n.id, 40); if (!ID_RE.test(id) || ids.has(id)) id = uid(); ids.add(id);
   const type = own(TYPES, n.type) ? n.type : 'action';
-  const out = {id, type, label:str(n.label, 300), desc:str(n.desc), via:own(VIA, n.via) ? n.via : 'then', answer:str(n.answer, 80), actionId:'', timebox:str(n.timebox, 80), children:[]};
+  const out = Object.assign({id, type, label:str(n.label, 300), desc:str(n.desc), via:own(VIA, n.via) ? n.via : 'then', answer:str(n.answer, 80), actionId:'', timebox:str(n.timebox, 80), children:[]}, decFields(n, type));
   const a = str(n.actionId, 40); if (type === 'action' && actionIds.has(a)) out.actionId = a;
   if (Array.isArray(n.children)) for (const c of n.children.slice(0, 50)) { const k = normNode(c, depth + 1, ids, actionIds); if (k) out.children.push(k); }
   return out;
@@ -1690,6 +1704,8 @@ function libAction(key){
 // spec node shorthands: T(trigger), Q(decision), A(library key), O(outcome); children follow. via is set by the parent: Q children are answers.
 const TRG = (label, ...kids) => ({type:'trigger', label, kids});
 const Q = (label, ...kids) => ({type:'decision', label, kids});
+// A decision with its criteria (an array, one per line in the tree), the evidence needed and the approver (an APPR key).
+const QA = (label, meta, ...kids) => Object.assign(Q(label, ...kids), {criteria:(meta.criteria || []).join('\n'), evidenceNeeded:meta.evidence || '', approver:meta.approver || ''});
 const A = (key, ...kids) => ({type:'action', key, kids});
 const O = (label, desc = '') => ({type:'outcome', label, desc, kids:[]});
 const ans = (answer, n) => Object.assign(n, {answer, via:'answer'});
@@ -1958,7 +1974,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_comms_plan', name:'Activate crisis communications', side:'mitigation', domain:'cyber', rootKey:'comms_plan',
     src:'NIST SP 800-61 Rev. 3', desc:'Decide when to speak publicly about an incident and who approves the words. Severity sets the pace: a customer-facing outage needs a statement within hours, a contained internal event may need none.\n\nSource: ' + SRC.nist,
     spec:TRG('Incident that customers, partners, media or regulators may notice',
-      Q('How severe is the impact on customers or partners?',
+      QA('How severe is the impact on customers or partners?', {criteria:['Customers or partners can see the impact', 'Media or regulators may ask', 'Facts are confirmed enough to state'], evidence:'Impact summary from the incident lead', approver:'exec'},
         ans('Severe or widely visible', A('holding_stmt', Q('Have legal and the incident lead approved the statement?',
           ans('Yes', A('status_page', A('warn', O('Statement out: update at the times promised')))),
           ans('No', O('Do not publish yet: get the approval, keep the call center on the approved lines'))))),
@@ -1967,7 +1983,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_legal', name:'Engage legal counsel and regulator liaison', side:'mitigation', domain:'cyber', rootKey:'legal',
     src:'NIST SP 800-61 Rev. 3', desc:'Decide when an incident needs counsel, and whether the investigation should run under legal privilege. Bring counsel in before outside investigators start.\n\nSource: ' + SRC.nist,
     spec:TRG('Incident that may involve personal data, regulated systems, contracts or law enforcement',
-      Q('Could it create legal, regulatory or contract obligations?',
+      QA('Could it create legal, regulatory or contract obligations?', {criteria:['Personal or customer data may be involved', 'A regulated system or reliability is affected', 'A contract or law enforcement may be involved'], evidence:'What systems and data are affected', approver:'lead'},
         ans('Yes or not sure', A('legal_review', Q('Will outside investigators or a written report be needed?',
           ans('Yes', A('privileged_ir', O('Counsel engaged: investigation under privilege'))),
           ans('No', O('Counsel engaged: keep them on the bridge for decisions'))))),
@@ -1975,7 +1991,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_reg_report', name:'Regulatory reporting decision', side:'mitigation', domain:'outage', rootKey:'u_reg_report',
     src:'NERC EOP-004-4, DOE OE-417', desc:'Decide whether an event must be reported, to whom and by when. The shortest deadline sets the pace, so check thresholds early even while the facts are still coming in.\n\nSources: NERC EOP-004-4, DOE Form OE-417, state commission rules',
     spec:TRG('Event affecting reliability, customers, customer data or a regulated system',
-      Q('Does it meet a reporting threshold (OE-417, EOP-004, CIP-008, state commission, breach law)?',
+      QA('Does it meet a reporting threshold (OE-417, EOP-004, CIP-008, state commission, breach law)?', {criteria:['Event type matches a listed reportable event', 'Size or duration passes the threshold', 'The earliest deadline is known'], evidence:'Event timeline, customers and load affected', approver:'exec_reg'},
         ans('Yes', A('reg_report', O('Reported within the deadline: track follow-up questions'))),
         ans('Not sure', A('legal_review', Q('Will the earliest deadline pass before the facts are known?',
           ans('Yes', A('reg_report', O('Filed an initial report: update it as facts are confirmed'))),
@@ -1984,7 +2000,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_customer_comms', name:'Customer communications', side:'mitigation', domain:'outage', rootKey:'u_customer_comms',
     src:'Utility customer communications practice', desc:'Decide when and how to tell customers, and who to reach first. Medical-need and vulnerable customers come before general messaging.',
     spec:TRG('Customers affected by wrong bills, lost reads, disconnects or outages',
-      Q('Are medical-need or vulnerable customers affected?',
+      QA('Are medical-need or vulnerable customers affected?', {criteria:['Affected accounts checked against the medical-need list', 'Vulnerable customer flags checked'], evidence:'List of affected accounts', approver:'manager'},
         ans('Yes', A('medical_first', A('cust_comms', O('Priority customers reached and general messaging out')))),
         ans('No', Q('Are more customers affected than the call center can handle without scripts?',
           ans('Yes', A('cust_comms', O('Messaging and call center scripts out: update as it changes'))),
@@ -1993,7 +2009,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_billing_hold', name:'Hold affected bills', side:'mitigation', domain:'outage', rootKey:'u_billing_hold',
     src:'Utility billing practice', desc:'Decide whether to stop bills that may be wrong before they go out. A hold protects customers but delays revenue, so large holds need the billing manager.',
     spec:TRG('Meter data or billing errors suspected before a billing run',
-      Q('Will bills go out with data that may be wrong?',
+      QA('Will bills go out with data that may be wrong?', {criteria:['A billing run is due before the data can be fixed', 'The error affects billed amounts', 'Affected accounts can be identified'], evidence:'Data error report and the account list', approver:'manager'},
         ans('Yes', Q('Is the number of accounts above the hold approval limit?',
           ans('Yes', A('hold_approve', A('bill_hold', O('Bills held: review on the agreed date')))),
           ans('No', A('bill_hold', O('Bills held: review on the agreed date'))))),
@@ -2001,7 +2017,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_grid_coord', name:'Coordinate with the grid control room', side:'mitigation', domain:'outage', rootKey:'u_grid_coord',
     src:'Utility operations practice', desc:'Decide when an AMI or field action needs the control room first. Moving a lot of load at once (bulk reconnects, demand response, DER changes) can upset feeders.',
     spec:TRG('Planned action that may change load quickly (bulk reconnect, disconnect, demand response, DER)',
-      Q('Will one step move more load than the agreed limit?',
+      QA('Will one step move more load than the agreed limit?', {criteria:['Load per batch is estimated', 'Feeders affected are known'], evidence:'Batch plan with estimated load per step', approver:'lead'},
         ans('Yes', A('grid_coord', Q('Does the control room approve the batch plan?',
           ans('Yes', O('Go ahead with the approved batches and report progress')),
           ans('No', O('Rework the batch sizes or timing with the control room'))))),
@@ -2009,7 +2025,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_breach_notify', name:'Breach notification decision', side:'mitigation', domain:'cyber', rootKey:'breach_notify', keys:['dp_notification_playbook', 'u_privacy_response'],
     src:'NIST SP 800-61 Rev. 3, state breach laws', desc:'Decide whether people, regulators or partners must be told that their data was exposed. Legal approves the decision and the notice.\n\nSource: ' + SRC.nist,
     spec:TRG('Personal or customer data may have been exposed',
-      A('classify', Q('Was personal data accessed or taken by someone not allowed to?',
+      A('classify', QA('Was personal data accessed or taken by someone not allowed to?', {criteria:['The data includes personal information', 'Access logs show unauthorized access or the data was public', 'Encryption did not protect it'], evidence:'Classification results and access logs', approver:'exec_reg'},
         ans('Yes', Q('Does a notification law, rule or contract apply?',
           ans('Yes', A('legal_review', A('notify_people', O('Notified within the legal deadline')))),
           ans('No', O('Record the assessment and what was checked')))),
@@ -2018,7 +2034,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_change_mgmt', name:'Emergency change approval', side:'prevention', domain:'cyber', rootKey:'change_mgmt',
     src:'NIST SP 800-53 CM-3', desc:'Decide whether an urgent change can skip the normal change window. Waiting has a risk too, so the severity of leaving it open decides.\n\nSource: NIST SP 800-53 CM-3 configuration change control',
     spec:TRG('Urgent change requested outside the normal change window',
-      Q('Does waiting leave a severe risk open (active exploit, outage, safety)?',
+      QA('Does waiting leave a severe risk open (active exploit, outage, safety)?', {criteria:['Severity of leaving it open is high or critical', 'The change is tested', 'A rollback plan exists', 'Affected owners agree'], evidence:'Change request with test results and rollback steps', approver:'manager'},
         ans('Yes', Q('Is there a tested rollback plan?',
           ans('Yes', A('emerg_change', O('Change made: review it at the next change board'))),
           ans('No', O('Approve only a smaller change or once a rollback plan exists')))),
@@ -2026,7 +2042,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_cmd_approval', name:'Approve a bulk meter command', side:'prevention', domain:'outage', rootKey:'u_cmd_approval',
     src:'Utility AMI operations practice', desc:'Decide whether a bulk command (disconnect, reconnect, firmware, settings) can go out. Above the limit, a second authorized person checks it first.',
     spec:TRG('Request to send a command to many meters at once',
-      Q('Is the meter count above the two-person limit?',
+      QA('Is the meter count above the two-person limit?', {criteria:['Business reason is documented', 'Meter list matches the reason', 'No moratorium or medical-need accounts on the list'], evidence:'Command request and the meter list', approver:'lead'},
         ans('Yes', Q('Has a second authorized person checked the list, the command and the reason?',
           ans('Yes', Q('Does the list include medical-need accounts or an area under a disconnect moratorium?',
             ans('Yes', O('Remove those accounts, then check again')),
@@ -2036,13 +2052,13 @@ const BARRIER_TEMPLATES = [
   {id:'b_insurance', name:'Notify the cyber insurer', side:'mitigation', domain:'cyber', rootKey:'insurance',
     src:'Cyber insurance practice', desc:'Decide when to give notice under the cyber policy. Late notice can put cover at risk, and many policies require approval before you hire vendors or pay a ransom.',
     spec:TRG('Cyber incident that may lead to costs, claims or a ransom demand',
-      Q('Could costs pass the deductible or bring claims from others?',
+      QA('Could costs pass the deductible or bring claims from others?', {criteria:['Response costs may pass the deductible', 'Third-party claims or a ransom demand are possible', 'The policy notice deadline is known'], evidence:'Policy terms and a first cost estimate', approver:'exec'},
         ans('Yes or not sure', A('insurer_notify', O('Notice given: use approved vendors and keep cost records'))),
         ans('No', O('Record the decision and notify if costs grow'))))},
   {id:'b_ir_retainer', name:'Call in the IR retainer', side:'mitigation', domain:'cyber', rootKey:'ir_retainer',
     src:'NIST SP 800-61 Rev. 3', desc:'Decide when to bring in outside incident responders. Counsel and the insurer often need to approve the firm first.\n\nSource: ' + SRC.nist,
     spec:TRG('Confirmed or suspected compromise',
-      Q('Is it beyond what the team can contain with confidence (several systems, unknown entry, ransomware)?',
+      QA('Is it beyond what the team can contain with confidence (several systems, unknown entry, ransomware)?', {criteria:['Several systems are affected', 'The entry point is unknown', 'Ransomware or data theft is suspected'], evidence:'Scope so far from the incident lead', approver:'exec'},
         ans('Yes', Q('Have counsel and the insurer approved the firm?',
           ans('Yes', A('forensics', O('Retainer engaged: agree scope and reporting'))),
           ans('No', A('legal_review', A('forensics', O('Retainer engaged under counsel: agree scope and reporting')))))),
@@ -2050,7 +2066,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_backups', name:'Restore from backups', side:'mitigation', domain:'cyber', rootKey:'backups',
     src:'CISA #StopRansomware', desc:'Decide when it is safe to restore. Restoring before the attacker is out, or from a backup made after the compromise, brings the problem back.\n\nSource: ' + SRC.r,
     spec:TRG('Systems or data need recovery after ransomware, corruption or deletion',
-      Q('Is the attacker contained and the cause removed?',
+      QA('Is the attacker contained and the cause removed?', {criteria:['No new signs of compromise since containment', 'The entry point is closed', 'Credentials the attacker could use are reset'], evidence:'Containment report and threat hunt results', approver:'lead'},
         ans('Yes', Q('Is there a backup point known to be clean (before the first compromise, scanned)?',
           ans('Yes', A('restore', O('Restored: validate data and monitor closely'))),
           ans('No', A('rebuild', O('Rebuilt from known-good images: restore data after scanning'))))),
@@ -2058,7 +2074,7 @@ const BARRIER_TEMPLATES = [
   {id:'b_revoke_contain', name:'Revoke credentials and freeze access', side:'mitigation', domain:'cyber', rootKey:'dp_revoke_contain',
     src:'NIST SP 800-61 Rev. 3', desc:'Decide when to revoke keys and tokens that pipelines and tools use. Revoking can stop billing or operations feeds, so leadership hears first when it will.\n\nSource: ' + SRC.nist,
     spec:TRG('Credentials or keys used by pipelines or tools may be exposed',
-      Q('Is misuse confirmed or the secret public?',
+      QA('Is misuse confirmed or the secret public?', {criteria:['Logs show the credential used from an unknown place', 'The secret was found in a public place'], evidence:'Access logs and where the secret was found', approver:'lead'},
         ans('Yes', Q('Will revoking stop feeds that billing or operations depend on?',
           ans('Yes', A('brief', A('dp_revoke_workload', O('Revoked: restore feeds with new credentials')))),
           ans('No', A('dp_revoke_workload', O('Revoked: rotate and watch for reuse'))))),
@@ -2067,13 +2083,13 @@ const BARRIER_TEMPLATES = [
   {id:'b_rapid_reconnect', name:'Start a bulk reconnect', side:'mitigation', domain:'outage', rootKey:'u_rapid_reconnect',
     src:'Utility AMI operations practice', desc:'Decide when to reconnect customers who were disconnected in error. Stop the cause first, agree batches with the control room, and reach medical-need customers first.',
     spec:TRG('Customers disconnected in error (bad command, firmware or integration fault)',
-      Q('Is the cause stopped (commands blocked, source contained)?',
+      QA('Is the cause stopped (commands blocked, source contained)?', {criteria:['Bad commands are blocked at the head-end', 'The source account or integration is suspended', 'The control room agrees the batch plan'], evidence:'Command audit trail and containment status', approver:'manager'},
         ans('Yes', A('grid_coord', A('medical_first', A('bulk_reconnect', fb(A('field_reconnect')), O('Reconnected: confirm status and reconcile'))))),
         ans('No', A('hold_rd', O('Fix the cause first: a reconnect now may be undone')))))},
   {id:'b_revenue_recovery', name:'Back-bill after under-billing', side:'mitigation', domain:'outage', rootKey:'u_revenue_recovery',
     src:'Utility billing practice', desc:'Decide whether and how much to back-bill after a meter or data error. Tariff and commission rules limit how far back you can go.',
     spec:TRG('Meter or data error found that under-billed customers',
-      Q('Is the error confirmed and the amount worked out from reliable data?',
+      QA('Is the error confirmed and the amount worked out from reliable data?', {criteria:['Meter or data error confirmed', 'Back-bill period within tariff limits', 'Amount checked by a second person'], evidence:'Corrected reads and the calculation', approver:'manager'},
         ans('Yes', Q('Is the back-bill within what tariff and commission rules allow?',
           ans('Yes', A('rebill', O('Back-bill issued with payment arrangements offered'))),
           ans('No', A('legal_review', O('Bill only what the rules allow and record the rest'))))),
@@ -2088,6 +2104,7 @@ function addTemplate(d, tpl, bkey = '', bid = ''){
     const n = mkNode(s.type, s.label || '', s.via || via);
     if (s.answer) n.answer = s.answer;
     if (s.desc) n.desc = s.desc;
+    if (s.type === 'decision') Object.assign(n, decFields(s, 'decision'));
     if (s.type === 'action') { let a = byKey[s.key]; if (!a) { a = libAction(s.key); byKey[s.key] = a; d.actions.push(a); } n.actionId = a.id; }
     n.children = s.kids.map(k => build(k, s.type === 'decision' ? 'answer' : 'then'));
     return n;
@@ -2210,6 +2227,13 @@ function pillsFor(a){
   if (a.evidence === 'destroys') p.push({t:'Loses evidence', c:'#c4262e'});
   return p;
 }
+function decisionPills(n){
+  if (D.settings.showBadges === false) return [];
+  const p = [], c = critList(n).length;
+  if (n.approver) p.push({t:'Approver: ' + APPR[n.approver].short});
+  if (c) p.push({t:c + (c > 1 ? ' criteria' : ' criterion')});
+  return p;
+}
 function pillRows(pills, inner){
   const rows = []; let row = [], w = 0;
   for (const p of pills) { p.w = tw(p.t, 10, 600) + 12; if (row.length && w + p.w > inner) { rows.push(row); row = []; w = 0; } row.push(p); w += p.w + 4; }
@@ -2225,7 +2249,7 @@ function measureNode(n){
   const a = n.type === 'action' ? actionById(n.actionId) : null;
   const descSrc = a ? a.desc : n.desc;
   const desc = (D.settings.showDesc && descSrc) ? wrap(mdSummary(descSrc, 140), inner, 11, 400).slice(0, 5) : [];
-  const pills = pillRows(pillsFor(a), inner);
+  const pills = pillRows(n.type === 'decision' ? decisionPills(n) : pillsFor(a), inner);
   let h = PADY*2 + 15 + lines.length*LH;
   if (desc.length) h += 4 + desc.length*14;
   if (pills.length) h += 6 + pills.length*19;
@@ -2547,6 +2571,10 @@ function renderPanel(){
   } else {
     h += fText(n.type === 'decision' ? 'Question' : n.type === 'trigger' ? 'What happened' : 'Outcome or hand-off', n.id, 'label', n.label, true);
     h += fMd(n.id, n.desc, 6);
+    if (n.type === 'decision') h += sec('crit', 'Criteria and approval',
+      fText('Criteria (one per line)', n.id, 'criteria', n.criteria, true) + fText('Evidence needed', n.id, 'evidenceNeeded', n.evidenceNeeded, true) +
+      fSelect('Approver', n.id, 'approver', n.approver || '', [['', 'None (automated on the criteria, or no approval needed)'], ...Object.entries(APPR).filter(([k]) => k).map(([k, v]) => [k, v.label])]) +
+      `<div class="hint">Walk through shows these at this step, lets you tick the criteria that are met and records who approved.</div>`);
   }
   h += `<h3>Tips</h3><div class="hint">Double-click a box to edit its text. <kbd>Tab</kbd> adds a next step, <kbd>Enter</kbd> edits, <kbd>Del</kbd> deletes, <kbd>Esc</kbd> deselects. An “if not possible” step replaces the one before it, then the tree carries on from that step's next step.</div>`;
   p.innerHTML = h;
@@ -2885,6 +2913,12 @@ function renderWalk(){
     card += `<div class="wcap" style="color:${TYPES[n.type].color}">${TYPES[n.type].title}${a ? ' · ' + PHASE[a.phase].label : ''}</div><div class="wtitle">${esc(nodeLabel(n))}</div>`;
     if (a) card += actionBadges(a) + `<div class="md">${md(a.desc)}</div>` + (n.timebox ? `<div class="hint">⏱ ${esc(n.timebox)}</div>` : '');
     else card += `<div class="md">${md(n.desc)}</div>`;
+    if (n.type === 'decision') {
+      const cl = critList(n);
+      if (cl.length) card += `<div class="wcrit"><b>Criteria</b>${cl.map((c, i) => `<label class="check"><input type="checkbox" data-wcrit="${i}"> ${esc(c)}</label>`).join('')}</div>`;
+      if (n.evidenceNeeded) card += `<div class="hint"><b>Evidence needed:</b> ${esc(n.evidenceNeeded)}</div>`;
+      if (n.approver) card += `<label class="f">Approved by (${esc(APPR[n.approver].label)})</label><input type="text" id="wApprover" maxlength="120" placeholder="Name of the person who approved">`;
+    }
     card += `<textarea class="wnote" id="wNote" rows="2" placeholder="Note for the log (optional): who decided, what you saw"></textarea><div class="wchoices">`;
     if (n.type === 'decision') card += n.children.map(c => `<button class="primary" data-wgo="${esc(c.id)}" data-wchoice="${esc(c.via === 'fallback' ? 'Not possible' : (c.answer || nodeLabel(c)))}">${esc(c.via === 'fallback' ? 'Not possible' : (c.answer || nodeLabel(c)))}</button>`).join('');
     else if (n.type === 'outcome') card += `<button class="primary" data-wend="1">Finish</button>`;
@@ -2899,7 +2933,7 @@ function renderWalk(){
     }
     card += `</div>`;
   }
-  const log = W.log.length ? `<ol>${W.log.map(l => `<li><time>${hhmm(l.t)}</time><b>${esc(l.step)}</b> → ${esc(l.choice)}${l.note ? `<div class="hint">${esc(l.note)}</div>` : ''}</li>`).join('')}</ol>` : `<div class="hint">Each choice is recorded here with the time, for the after-action review.</div>`;
+  const log = W.log.length ? `<ol>${W.log.map(l => `<li><time>${hhmm(l.t)}</time><b>${esc(l.step)}</b> → ${esc(l.choice)}${l.crit ? `<div class="hint">${esc(critText(l))}</div>` : ''}${l.approvedBy || l.approver ? `<div class="hint">${esc(apprText(l))}</div>` : ''}${l.note ? `<div class="hint">${esc(l.note)}</div>` : ''}</li>`).join('')}</ol>` : `<div class="hint">Each choice is recorded here with the time, for the after-action review.</div>`;
   $('#walk').innerHTML = `<div class="ptools"><button id="wClose">← Back to tree</button><b>${esc(t.name)}</b>${treeContext(t).length ? `<span class="wctx">${esc(treeContext(t).map(([k, v]) => k + ': ' + v).join(' · '))}</span>` : ''}<span class="spacer"></span><button id="wBack"${W.hist.length ? '' : ' disabled'}>↶ Back one step</button><button id="wRestart">Restart</button><button id="wExport" class="primary"${W.log.length ? '' : ' disabled'}>Export log</button></div>` +
     `<div class="wbody"><div class="wcard">${card}</div><div class="wlog"><b>Decision log</b>${log}</div></div>`;
 }
@@ -2907,14 +2941,22 @@ function walkStep(goId, choice, end){
   const f = findNode(W.node); if (!f) return;
   const note = ($('#wNote') && $('#wNote').value.trim()) || '';
   W.hist.push(JSON.stringify({node:W.node, log:W.log}));
-  W.log.push({t:new Date().toISOString(), step:nodeLabel(f.node), choice:end ? (choice ? choice + ' (end)' : 'Finished') : choice, note});
+  const entry = {t:new Date().toISOString(), step:nodeLabel(f.node), choice:end ? (choice ? choice + ' (end)' : 'Finished') : choice, note};
+  if (f.node.type === 'decision') {
+    const cl = critList(f.node);
+    if (cl.length) entry.crit = {all:cl, met:[...document.querySelectorAll('#walk [data-wcrit]')].filter(x => x.checked).map(x => cl[+x.dataset.wcrit]).filter(Boolean)};
+    if (f.node.approver) { entry.approver = APPR[f.node.approver].label; entry.approvedBy = (($('#wApprover') && $('#wApprover').value) || '').trim().slice(0, 120); }
+  }
+  W.log.push(entry);
   W.node = end ? '' : goId;
   renderWalk();
 }
+const critText = l => `Criteria met: ${l.crit.met.length} of ${l.crit.all.length}` + (l.crit.met.length ? ` (${l.crit.met.join('; ')})` : '') + (l.crit.met.length < l.crit.all.length ? `. Not met: ${l.crit.all.filter(c => !l.crit.met.includes(c)).join('; ')}` : '');
+const apprText = l => `Approved by: ${l.approvedBy || 'not recorded'} (${l.approver})`;
 function exportLog(){
   const t = tree();
   const lines = [`# Decision log: ${t.name}`, '', ...treeContext(t).map(([k, v]) => `- ${k}: ${v}`), ...(treeContext(t).length ? [''] : []), `Started ${W.started}`, ''];
-  W.log.forEach((l, i) => { lines.push(`${i + 1}. ${l.t} | ${l.step} | ${l.choice}`); if (l.note) lines.push(`   Note: ${l.note}`); });
+  W.log.forEach((l, i) => { lines.push(`${i + 1}. ${l.t} | ${l.step} | ${l.choice}`); if (l.crit) lines.push(`   ${critText(l)}`); if (l.approver) lines.push(`   ${apprText(l)}`); if (l.note) lines.push(`   Note: ${l.note}`); });
   download(new Blob([lines.join('\n') + '\n'], {type:'text/markdown'}), fileBase(t.name) + '-log.md'); toast('Exported decision log');
 }
 $('#walk').addEventListener('click', e => {
@@ -2995,6 +3037,7 @@ const HELP = {
 <li>The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools. <b>Tabletop</b> plans an exercise from a bowtie and these trees, and links decision points to a tree by its key.</li></ul>
 <h4>Link to the bowtie</h4>
 <ul><li>Each tree starts from a bowtie <b>barrier</b>, <b>threat</b> (prevention) or <b>consequence</b> (mitigation): pick it under <b>Starts from</b> in the tree panel.</li>
+<li>A <b>decision step</b> can carry its <b>criteria</b> (one per line), the <b>evidence needed</b> and the <b>approver</b> (the same levels as an action's approval; leave it empty when the decision is automated on the criteria or needs no approval), under <b>Criteria and approval</b> in its panel. The diagram shows the approver and how many criteria there are, Walk through lets you tick the criteria that are met and records who approved, and the tabletop shows them with a decision point linked to that step.</li>
 <li>A <b>barrier tree</b> records the decision to use that barrier: the situation, the criteria and choices and, when a person decides, who approves. On the Bowtie page, select a barrier and click <b>+ New decision tree</b> (or right-click it and pick <b>New decision tree</b>): this page opens with the barrier's starter tree when the library has one (<b>File ▸ New from starter tree…</b>, category <b>Barrier decisions</b>), otherwise with a first draft of the decision, linked to the barrier and its library action. Undo removes it. Barrier starter trees reuse the starter actions, so an action has the same ratings in every tree. A barrier that has a tree shows a small tree mark on its box, and <b>Open decision tree</b> in its panel or right-click menu opens it here.</li>
 <li>With a bowtie linked, the tree panel (Edit and View) shows what the decision is about: the barrier, its threat or consequence with its likelihood or severity, the worst consequence for a prevention-side tree, and the top event. Walk through shows the same at the top, and the decision log starts with it. <b>Open in Bowtie ↗</b> there, the ↗ on an action's barrier links, and <b>Open in Bowtie</b> on an action in View select that box on the Bowtie page.</li>
 <li>Each library action lists the <b>bowtie barriers</b> it supports. Starter actions come linked to Bowtie library barriers, so they match any bowtie built from its templates.</li>
@@ -3258,7 +3301,7 @@ function swapWithPrev(f){
   const N = f.node, P = f.parent;
   const pExtra = P.children.filter(c => c !== N && c.via !== 'then');
   const nThen = N.children.filter(c => c.via === 'then'), nExtra = N.children.filter(c => c.via !== 'then');
-  for (const k of ['id', 'type', 'label', 'desc', 'actionId', 'timebox']) { const t = P[k]; P[k] = N[k]; N[k] = t; }
+  for (const k of ['id', 'type', 'label', 'desc', 'actionId', 'timebox', 'criteria', 'evidenceNeeded', 'approver']) { const t = P[k]; P[k] = N[k]; N[k] = t; if (P[k] === undefined) delete P[k]; if (N[k] === undefined) delete N[k]; }
   P.children = [N, ...nExtra];
   N.children = [...nThen, ...pExtra];
 }
@@ -3334,7 +3377,7 @@ function bindTarget(el){
   const a = actionById(t); if (a) return a;
   const f = findNode(t); return f && f.node;
 }
-const BINDABLE = new Set(['title', 'theme', 'showBadges', 'showDesc', 'legend', 'name', 'side', 'domain', 'root', 'bowtie', 'mtd', 'rto', 'owner', 'desc', 'label', 'via', 'answer', 'timebox',
+const BINDABLE = new Set(['title', 'theme', 'showBadges', 'showDesc', 'legend', 'name', 'side', 'domain', 'root', 'bowtie', 'mtd', 'rto', 'owner', 'desc', 'label', 'via', 'answer', 'timebox', 'criteria', 'evidenceNeeded', 'approver',
   'phase', 'cat', 'disruption', 'time', 'reversible', 'evidence', 'tipoff', 'effort', 'approval', 'effect', 'cost', 'ref', 'barriers']);
 function onField(e){
   const el = e.target, key = el.dataset.bind;
@@ -4020,7 +4063,7 @@ function aiDtPrompt(st){
   const node = (type, extra) => Object.assign({type, label:''}, extra || {});
   const shape = {name:'short tree name', root:'the bowtie threat or consequence this tree responds to', desc:'1 to 3 sentences', owner:'',
     node:node('trigger', {label:'what was detected or reported', children:[node('action', {actionKey:'', action:{name:'', desc:'', phase:'', cat:'', disruption:'', time:'', reversible:'', evidence:'', tipoff:'', effort:'', approval:'', effect:'', ref:''}, children:[
-      node('decision', {label:'a yes/no or multiple-choice question', children:[node('action', {answer:'Yes', actionKey:'', action:{}, children:[node('outcome', {label:''})]}), node('outcome', {answer:'No', label:''})]})]})]})};
+      node('decision', {label:'a yes/no or multiple-choice question', criteria:'one criterion per line', evidenceNeeded:'', approver:'', children:[node('action', {answer:'Yes', actionKey:'', action:{}, children:[node('outcome', {label:''})]}), node('outcome', {answer:'No', label:''})]})]})]})};
   const roots = aiDtRoots(st.side).slice(0, 80).map(r => r.label);
   const lib = Object.entries(LIB).map(([k, v]) => `${k}: ${v[0]}`).join('\n');
   return [
@@ -4033,6 +4076,7 @@ function aiDtPrompt(st){
     'Rules:',
     '- Node types: trigger (only the top node), decision (a question), action, outcome (an end state). Children of a decision must each have "answer" (under 30 characters).',
     '- Order actions from least to most drastic. Put a decision before any drastic or irreversible action. End every branch with an outcome.',
+    '- For a decision, list its criteria (one per line), the evidence needed, and approver (one of: ' + opts(APPR) + ', or "" when it is automated or needs no approval).',
     '- Keep it to about 8 to 20 nodes.',
     '- For an action, set "actionKey" to one of the standard actions listed below when one fits, and leave "action" empty. Otherwise leave "actionKey" empty and fill "action".',
     '- action.phase: ' + opts(PHASE) + '. cat: ' + opts(CATS) + '. disruption: 1 (none) to 5 (severe). time: ' + opts(TIME) + '. reversible: ' + opts(REV) + '.',
@@ -4051,7 +4095,7 @@ function aiDtApply(obj, st){
   const conv = (x, depth) => {
     if (!x || typeof x !== 'object' || Array.isArray(x) || depth > 30 || count++ > 400) return null;
     const type = hasOwn(TYPES, x.type) ? x.type : (x.action || x.actionKey ? 'action' : 'outcome');
-    const out = {id:uid(), type, label:str(x.label, 300), desc:str(x.desc), answer:str(x.answer, 80), via:hasOwn(VIA, x.via) ? x.via : undefined, timebox:str(x.timebox, 80), children:[]};
+    const out = Object.assign({id:uid(), type, label:str(x.label, 300), desc:str(x.desc), answer:str(x.answer, 80), via:hasOwn(VIA, x.via) ? x.via : undefined, timebox:str(x.timebox, 80), children:[]}, decFields(x, type));
     if (type === 'action') {
       const k = hasOwn(LIB, x.actionKey) ? x.actionKey : '';
       const src = x.action && typeof x.action === 'object' && !Array.isArray(x.action) ? x.action : {};

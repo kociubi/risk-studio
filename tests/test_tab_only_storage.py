@@ -65,14 +65,15 @@ async def main():
         # Cancel leaves everything as it was.
         await menu_toggle(pg, confirm=False)
         assert not await pg.evaluate("RS.tabOnly()") and not await pg.is_checked('#fTabOnly')
-        # Turn it on: the work moves into this tab, display settings stay.
+        # Turn it on: the work moves into this tab, settings (display options, the owners list) stay.
         await pg.evaluate("() => { localStorage.setItem('bowtie-studio.panel', 'open'); localStorage.setItem('bowtie-studio.owners', JSON.stringify(['Pat'])); }")
         await menu_toggle(pg)
         st = await pg.evaluate(STATE)
         print('on: local keys', sorted(st['local'])); print('on: session keys', sorted(st['session']))
         assert st['local'].get('riskstudio.storage') == 'tab'
-        assert not any(k in st['local'] for k in DOCS + ['bowtie-studio.owners', 'bowtie-studio.v1.unsaved']), st['local']
-        assert 'Tab only test' in st['session'].get('bowtie-studio.v1', '') and 'Pat' in st['session'].get('bowtie-studio.owners', '')
+        assert not any(k in st['local'] for k in DOCS + ['bowtie-studio.v1.unsaved']), st['local']
+        assert 'Tab only test' in st['session'].get('bowtie-studio.v1', '')
+        assert 'Pat' in st['local'].get('bowtie-studio.owners', '') and 'bowtie-studio.owners' not in st['session'], 'settings lists stay in localStorage'
         assert st['local'].get('bowtie-studio.panel') == 'open', 'display settings stay in localStorage'
         assert await pg.is_checked('#fTabOnly')
         # Edits now go to this tab only.

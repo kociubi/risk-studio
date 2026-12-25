@@ -28,13 +28,14 @@ const RS = (() => {
   // one shared localStorage, so any other HTML file you open can read it. With tab-only storage on, documents, scenarios,
   // owners, custom apps, hosting choices, hand-overs and AI draft notes go to this tab's sessionStorage instead: other tabs
   // and other pages can't read them, the three Risk Studio pages still share them in this tab, and they are gone when the
-  // tab closes. Only the switch itself and display settings (panels, modes, sections) stay in localStorage.
+  // tab closes. Only the switch itself, display settings (panels, modes, sections) and the Bowtie page's settings lists
+  // (owners, custom applications, hosting choices: settings, not work) stay in localStorage.
   // riskstudio.storage is 'tab' (on) or 'browser' (off); anything else counts as off. When it is missing, a browser with
   // no Risk Studio work in localStorage starts with it on; a browser that already holds work from before keeps using
   // localStorage until the person answers once whether to move that work into the tab (askToMove(), in init()), so
   // nothing they have is moved, or lost when the tab closes, without their say.
   const STORE_KEY = 'riskstudio.storage', ASKED = 'riskstudio.storageAsked';
-  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls|display\.(bowtie|trees))|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc))$/;
+  const LOCAL_ONLY = /^(riskstudio\.(storage|start|ls|display\.(bowtie|trees))|risk-studio\.mdTab|(bowtie-studio|decision-trees|tabletop)\.(panel|mode|sections|table|autosave|step|tableScope|xlDesc)|bowtie-studio\.(owners|apps|hosting))$/;
   // Moving between pages must never show an empty browser storage. Chromium on file:// pages sometimes gives the page it
   // navigates to an empty, separate localStorage (sessionStorage is intact and the real storage is untouched), and whatever
   // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
@@ -290,8 +291,16 @@ const RS = (() => {
     if (act === 'delete') ask('Delete this scenario?', `<p>This deletes <b>${e(w.name)}</b> from this browser: its bowtie, decision trees and tabletop exercise.</p><p class="hint">Files you saved are not touched. Save a scenario file first if you may want it back.</p>`,
       [{label:'Cancel'}, {label:'Save scenario file first', go:saveFile}, {label:'Delete', primary:true, go:() => { remove(w.id); reload(); }}]);
   }
+  // The Bowtie page's settings lists used to follow tab-only storage into the tab. Now they stay in the browser, so a tab
+  // that still holds them in sessionStorage moves them to localStorage once, unless the browser already has its own.
+  const LIST_KEYS = ['bowtie-studio.owners', 'bowtie-studio.apps', 'bowtie-studio.hosting'];
+  function keepListsInBrowser(){
+    if (reloading) return;
+    for (const k of LIST_KEYS) { try { const v = sessionStorage.getItem(k); if (v == null) continue; if (localStorage.getItem(k) == null) localStorage.setItem(k, v); sessionStorage.removeItem(k); } catch(err) {} }
+  }
   function init(c){
     cfg = Object.assign(cfg, c);
+    keepListsInBrowser();
     renderBar(); announce();
     const rb = document.getElementById('bRestoreLast'); if (rb) rb.style.display = hasLast() ? '' : 'none';
     const bar = document.getElementById('wsbar'), mb = document.getElementById('bWsMode');
@@ -377,7 +386,7 @@ const RS = (() => {
 <ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
 <h4>Keeping your work in this tab only</h4>
 <ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
-<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your settings stay in the browser: display options, view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>

@@ -188,15 +188,6 @@ Back to [all journeys](README.md).
 
 ## X20 Start with a team settings file automatically
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Dropped (Dec 25, 2026)** · Tests: none
 
-**Today:** settings come from a file only when someone uses **Load settings from a file…** (X19) on each browser.
-
-**Intended flow:**
-
-1. Put a settings file (for example `settings.json`) in the same folder as the pages.
-2. When a page first loads in a browser with no settings of its own, it finds the file and applies it, with the same checks as X19; with no file, it uses the defaults.
-
-**Result:** a team copy of Risk Studio starts with the team's owners, applications, hosting choices and display options.
-
-**To check before building:** a page opened from disk may not be allowed to read a file next to it, while a hosted copy can; the improvements phase confirms what works in each case.
+Not built. A copy served from a web server is shared by people who want different settings, so one settings file next to the app doesn't fit. Settings are loaded by hand with **Load settings from a file…** (X19).
