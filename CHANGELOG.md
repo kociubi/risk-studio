@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+Opening a file opens it in View: **File ▸ Open…** on the Bowtie, Decision trees and Tabletop pages switches the page to View (Table stays Table), and opening a scenario file sets every page to View, so a reader can't change shared work by accident. **Edit** switches back. Changes Claude makes in the AI edition stay in Edit.
+
 Barrier decision trees: a decision tree can now start from a barrier (**Starts from** in the tree panel), to record the decision to use it. On the Bowtie page, a barrier's panel and right-click menu offer **New decision tree**, which opens the Decision trees page with a first draft of the decision (situation, criteria met?, the barrier's library action, outcomes); a barrier with a tree shows a small tree mark and offers **Open decision tree**, in View mode too. Saved tree files gain a `start` field; older files open as before.
 
 Decision trees in their bowtie setting: with a bowtie linked, the tree panel (Edit and View), Walk through and the decision log show what the decision is about: the barrier, its threat or consequence with its likelihood or severity, the worst consequence for a prevention-side tree, and the top event. **Open in Bowtie ↗** (on the tree and on an action's barrier links) opens the Bowtie page with that box selected (`index.html#select=`). The linked-bowtie snapshot in tree files now also keeps likelihood, severity, the top event and the hazard.

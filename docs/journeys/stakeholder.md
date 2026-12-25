@@ -6,18 +6,14 @@ Back to [all journeys](README.md).
 
 ## S1 Open work a profiler shared
 
-**Risk stakeholder · Partly** · Tests: `blank_and_replace`, `table_view_toggle`, `save_and_autosave`
+**Risk stakeholder · Works** · Tests: `open_in_view`, `blank_and_replace`, `table_view_toggle`, `save_and_autosave`
 
 1. Get the app: download the repository (or use a copy your team hosts) and open `index.html` in Chrome or Edge.
 2. Go to the page for the file: Bowtie for a bowtie `.json`, Decision trees for a trees `.json`, Tabletop for a `.tabletop.json`. For a `.scenario.json`, turn on end-to-end and use **Scenario ▾ ▸ Open scenario file…**.
-3. **File ▸ Open…** and pick the file.
-4. Switch to **View** to read without changing anything.
+3. **File ▸ Open…** and pick the file. The page switches to **View** (Table stays Table), so nothing changes by accident; a scenario file opens every page in View.
+4. Choose **Edit** only to make changes.
 
-**Result:** the profiler's document is on screen.
-
-**Gap:** every page opens in **Edit** unless View was chosen on that page before, so a first-time viewer can change the document by accident. The file on disk is safe until they save over it.
-
-**Intended fix (agreed Dec 25):** opening a file switches the page to **View**; the reader switches to Edit when they mean to change it.
+**Result:** the profiler's document is on screen, read-only until the reader chooses Edit.
 
 ## S2 Read the content without the app
 

@@ -62,7 +62,7 @@ Work autosaves in the browser tab you are using, and is gone when you close the 
 - One primary type per threat (people, software, hardware, environment, third party, process) and consequence (financial, legal/regulatory, reputational, operational, customer, safety, privacy, environmental), shown as small icons with a key
 - View-mode filters: likelihood, severity, application, owner, barrier status, effectiveness, text search
 - Global search (🔍, Ctrl+K or /) across the diagram, library and templates, with results grouped by type
-- Diagram, Table and Present areas with a View / Edit switch (View is read-only), each with a Help popup (`?`); collapsible side panel (`\`)
+- Diagram, Table and Present areas with a View / Edit switch (View is read-only); a file you open opens in View, each with a Help popup (`?`); collapsible side panel (`\`)
 - Table mode: enter the bowtie as a grouped register (one row per barrier) with column groups for threat / consequence, barrier, escalation factor and escalation barrier. Edits update the diagram live; **Export to Excel** downloads both sides as an .xlsx workbook
 - Presentation export to a paginated PDF (through the browser's print dialog) or to a PowerPoint deck of 16:9 slides with editable text
 - Save and open JSON; export SVG and PNG
