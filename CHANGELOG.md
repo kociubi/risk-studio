@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+End-to-end sets: when **Start end-to-end →** on a set opens the guided builder (18 of the 23 sets do, to set hosting), the builder now says it starts a new scenario, names how many decision trees come with it, and its button reads **Create bowtie and start scenario**; started from standalone it also says that end-to-end mode turns on. The Decision trees page then opens on the set's first tree instead of its last.
+
 Fix: leftover "New action" entries in the decision tree editor. Every new action step makes a blank library action, and **+ Yes / No** makes two, so picking an existing action for the step left the blank one behind in the **Library action** picker, the Table and the saved file. Now a blank action that nothing uses is removed when its step picks another action or makes a new one, when the step or its decision is deleted, or when the tree is deleted (Undo brings it back). Blank leftovers saved in older files are hidden from the picker. An action with any detail filled in, or one another step uses, is never removed.
 
 Decision trees: the **Library action** picker in a step's panel now lists the built-in starter actions too, after this file's own actions. Picking one copies it, with its ratings and bowtie barrier links, into this file's library, so a new tree no longer starts with an almost empty picker. A starter action already in the file is listed only once.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tzOxayBzRqvdOQJ21nL5QBJji+rTTbxInx7Y3s78+hk='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+Agh9MjxPnAeho0alCKvseQUFfWXyqH6hGjnlzS4uis='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -860,7 +860,7 @@ const RS = (() => {
 <li><b>Decision trees</b> always link the scenario's bowtie. The first time you open them, they are built for you: the set's trees for an end-to-end set, otherwise the starter trees whose root is a threat or consequence in the bowtie.</li>
 <li><b>Tabletop</b> always uses the scenario's bowtie and trees. The first time you open it, the exercise is built for you: the set's ready-made exercise, otherwise a draft with objectives, roles, modules, draft injects along the threat path, decision points from the trees and return-to-operations gates. Change the bowtie or trees and the exercise follows; the threat path, barrier play states and decision point links are kept by key.</li>
 <li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor inject, a decision on the vendor connection and a vendor assurance gate; a cloud-hosted one adds a cloud tenant inject.</li>
-<li><b>End-to-end sets</b> are marked in the Bowtie page's templates: cybersecurity, AMI, AMI 2.0, grid modernization and data platform scenarios, each with its bowtie, decision trees and a ready-made exercise.</li></ul>
+<li><b>End-to-end sets</b> are marked in the Bowtie page's templates: cybersecurity, AMI, AMI 2.0, grid modernization and data platform scenarios, each with its bowtie, decision trees and a ready-made exercise. <b>Start end-to-end →</b> on a set card starts it as a new scenario; a set with systems to host opens the guided builder first, which says so and starts the scenario with <b>Create bowtie and start scenario</b>.</li></ul>
 <h4>Scenarios</h4>
 <ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
@@ -3524,8 +3524,8 @@ function scenarioTrees(){
     ids = TEMPLATES.filter(t => keys.has(t.rootKey)).map(t => t.id).slice(0, 4);
   }
   for (const id of ids) addTemplate(d, TEMPLATES.find(t => t.id === id));
-  if (!d.trees.length) { const t = blankTree(); d.trees.push(t); d.cur = t.id; }
-  if (!d.cur) d.cur = d.trees[0].id;
+  if (!d.trees.length) d.trees.push(blankTree());
+  d.cur = d.trees[0].id;   // open on the set's first tree (addTemplate leaves the last one current)
   return normalize(d);
 }
 // Keep D.btLink on the scenario's bowtie. Cheap: only re-snapshots when the stored bowtie text changed.
