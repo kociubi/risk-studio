@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2j2oPbn4gHUrIySzC58ofTx0wA05Bl+RwT6uRhVGdN4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+72fRfoAN5IjVJb7oFksr9rYJFXlXGuu+IooGAF/RGA='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -53,6 +53,11 @@ button.add-b,.actions button.add-b{background:#e8f7ef;border-color:#8fd3ad;color
 .actions button.act-dup{background:#f4ecff;border-color:#c9b0f2;color:#6331b8;font-weight:600}.actions button.act-dup:hover{background:#e9dcff}
 button.add-e,.actions button.add-e{background:#fff6dc;border-color:#ebc65a;color:#7a5300;font-weight:600}button.add-e:hover,.actions button.add-e:hover{background:#ffedb8}
 .hint{font-size:12px;color:var(--muted);line-height:1.55}
+.ctxbox{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;background:rgba(79,70,229,.04);font-size:12.5px}
+.ctxbox>div{display:flex;gap:8px;line-height:1.5}.ctxbox span{flex:0 0 118px;color:var(--muted)}.ctxbox b{font-weight:600}
+.ctxbox .actions{margin-top:6px}
+.lkgo{margin-left:4px;text-decoration:none;color:var(--accent);font-weight:700}
+#walk .wctx{font-size:12px;color:#5b6475;margin-left:10px}
 .hint kbd{font:11px ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .stat{background:var(--soft);border-radius:8px;padding:8px 10px}
@@ -1285,6 +1290,32 @@ function rootRows(t){ return D.btLink ? (t.side === 'prevention' ? D.btLink.thre
 // A barrier tree records the decision to use that barrier; it belongs to the barrier's threat or consequence through it.
 const isBarrierTree = t => !!t && t.start === 'barrier';
 const rootPrefix = t => isBarrierTree(t) ? 'Barrier: ' : t.side === 'prevention' ? 'Threat: ' : 'Consequence: ';
+// Open a bowtie item on the Bowtie page (it selects the box when the bowtie open there has it).
+const bowtieHref = r => 'index.html#select=' + encodeURIComponent(r.id || r.key || '');
+// What a tree's decision is about, from the linked bowtie: the barrier, its threat or consequence with likelihood or
+// severity, the worst consequence for a prevention-side barrier, and the top event. Each line is [label, value].
+function treeContext(t){
+  const out = [], r = rootOf(t), hr = homeRow(t);
+  if (!t.root && !r.key && !r.id) return out;
+  const isT = hr ? D.btLink.threats.includes(hr) : t.side === 'prevention';
+  const rate = row => row && row.rate ? (isTRow(row) ? ' · likelihood ' : ' · severity ') + (isTRow(row) ? BT_LIKE[row.rate] : BT_SEV[row.rate]).toLowerCase() : '';
+  if (isBarrierTree(t)) {
+    out.push(['Barrier', t.root || linkLabel(r)]);
+    if (hr) out.push([isT ? 'On the threat' : 'On the consequence', (hr.label || hr.key || '') + rate(hr)]);
+  } else out.push([t.side === 'prevention' ? 'Threat' : 'Consequence', (t.root || (hr && hr.label) || '') + rate(hr)]);
+  if (D.btLink && isT) { const w = worstConsequence(); if (w) out.push(['Worst consequence', w.label + ' · severity ' + BT_SEV[w.rate].toLowerCase()]); }
+  if (D.btLink && D.btLink.top) out.push(['Top event', D.btLink.top]);
+  return out;
+}
+const isTRow = row => !!(D.btLink && D.btLink.threats.includes(row));
+function worstConsequence(){ const order = Object.keys(BT_SEV); let w = null; for (const c of D.btLink.consequences) if (c.rate && (!w || order.indexOf(c.rate) > order.indexOf(w.rate))) w = c; return w; }
+// Is the tree's root in the linked bowtie (so the Bowtie page can show it)?
+const rootInBowtie = t => !!homeRow(t);
+function contextHTML(t, withLink){
+  const c = treeContext(t); if (!c.length) return '';
+  return `<div class="ctxbox">${c.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}` +
+    (withLink && rootInBowtie(t) ? `<div class="actions"><a class="btn" href="${esc(bowtieHref(rootOf(t)))}">Open in Bowtie ↗</a></div>` : '') + `</div>`;
+}
 // The linked bowtie's threat or consequence row a tree belongs to: its root row, or for a barrier tree the row that holds the barrier.
 function homeRow(t){
   if (!D.btLink) return null;
@@ -1353,10 +1384,14 @@ function linkPickerHTML(a){
 }
 function lpAction(){ return mode === 'table' ? actionById(selAction) : (findNode(sel) && actionById(findNode(sel).node.actionId)); }
 // A trimmed copy of a bowtie: its threats and consequences, each with its barriers (escalation barriers included).
+// The Bowtie page's likelihood and severity scales, so a tree can show what is at stake (same keys as index.html).
+const BT_LIKE = {rare:'Rare', unlikely:'Unlikely', possible:'Possible', likely:'Likely', almost_certain:'Almost certain'};
+const BT_SEV = {low:'Low', medium:'Medium', high:'High', critical:'Critical'};
 function bowtieSnapshot(raw){
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const row = r => {
+  const row = (r, rates, field) => {
     const o = normLink(r); if (!o) return null;
+    if (r && own(rates, r[field])) o.rate = r[field];
     o.barriers = [];
     const add = b => { const x = normLink(b); if (x && o.barriers.length < 200 && !o.barriers.some(y => sameItem(y, x))) o.barriers.push(x); };
     for (const b of (Array.isArray(r.barriers) ? r.barriers.slice(0, 100) : [])) {
@@ -1365,8 +1400,10 @@ function bowtieSnapshot(raw){
     }
     return o;
   };
-  const rows = v => (Array.isArray(v) ? v.slice(0, 200) : []).map(row).filter(Boolean);
-  return {title:str(raw.title, 200) || str(raw.topEvent && raw.topEvent.label, 200) || 'Bowtie', threats:rows(raw.threats), consequences:rows(raw.consequences)};
+  const rows = (v, rates, field) => (Array.isArray(v) ? v.slice(0, 200) : []).map(r => row(r, rates, field)).filter(Boolean);
+  const label = x => x && typeof x === 'object' ? str(x.label, 300) : '';
+  return {title:str(raw.title, 200) || label(raw.topEvent) || 'Bowtie', top:label(raw.topEvent), hazard:label(raw.hazard),
+    threats:rows(raw.threats, BT_LIKE, 'likelihood'), consequences:rows(raw.consequences, BT_SEV, 'severity')};
 }
 function blankFile(){ const t = blankTree(); return {title:'Incident decision trees', settings:defaultSettings(), actions:[], trees:[t], cur:t.id}; }
 
@@ -2299,7 +2336,7 @@ function actionFields(a){
   h += fText('Owner', a.id, 'owner', a.owner);
   h += fText('Framework reference (e.g. RS.MI-01 · CIP-008)', a.id, 'ref', a.ref);
   h += `<label class="f">Bowtie barriers this action supports</label><div class="chips links">` +
-    (a.links.length ? a.links.map((l, i) => { const st = linkStatus(l); return `<span class="chip lk lk-${st}" title="${st === 'in' ? 'Found in the bowtie' : st === 'lib' ? 'In the Bowtie library, not in the linked bowtie' : 'Not found in the linked bowtie'}">${esc(linkLabel(l))}<b data-unlinkbar="${i}" data-aid="${esc(a.id)}" title="Remove link">×</b></span>`; }).join('') : '<span class="hint">None linked yet.</span>') + `</div>`;
+    (a.links.length ? a.links.map((l, i) => { const st = linkStatus(l); return `<span class="chip lk lk-${st}" title="${st === 'in' ? 'Found in the bowtie' : st === 'lib' ? 'In the Bowtie library, not in the linked bowtie' : 'Not found in the linked bowtie'}">${esc(linkLabel(l))}${st === 'in' && D.btLink ? `<a class="lkgo" href="${esc(bowtieHref(l))}" title="Open in Bowtie">↗</a>` : ''}<b data-unlinkbar="${i}" data-aid="${esc(a.id)}" title="Remove link">×</b></span>`; }).join('') : '<span class="hint">None linked yet.</span>') + `</div>`;
   h += linkPickerHTML(a);
   h += fText('Barrier notes', a.id, 'barriers', a.barriers);
   h += fMd(a.id, a.desc, 7);
@@ -2354,8 +2391,7 @@ function barrierRootPicker(t){
   const libOn = !found && own(BT.barriers, t.rootKey);
   let h = `<label class="f">Bowtie barrier</label><select data-rootpick="1"><option value="">${t.root && !found && !libOn ? esc(t.root) + ' (not linked)' : '— not linked —'}</option>${opts}` +
     `<optgroup label="Bowtie library">` + Object.entries(BT.barriers).map(([k, v]) => `<option value="k:${esc(k)}"${libOn && t.rootKey === k ? ' selected' : ''}>${esc(v)}</option>`).join('') + `</optgroup></select>`;
-  const hr = homeRow(t);
-  h += `<div class="hint">${hr ? `On the ${D.btLink.threats.includes(hr) ? 'threat' : 'consequence'} <b>${esc(hr.label || hr.key || '')}</b> of <b>${esc(D.btLink.title)}</b>. ` : ''}This tree records the decision to use the barrier: the criteria and choices and, when a person decides, who approves. Whether the barrier exists at all is its implementation status on the Bowtie page.</div>`;
+  h += `<div class="hint">This tree records the decision to use the barrier: the criteria and choices and, when a person decides, who approves. Whether the barrier exists at all is its implementation status on the Bowtie page.</div>`;
   return h;
 }
 function treePanel(){
@@ -2373,6 +2409,7 @@ function treePanel(){
     (rows.length ? `<optgroup label="${esc(D.btLink.title)}">` + rows.map((r, i) => `<option value="s:${i}"${i === rk ? ' selected' : ''}>${esc(r.label || r.key || r.id)}</option>`).join('') + `</optgroup>` : '') +
     `<optgroup label="Bowtie library">` + Object.entries(lib).map(([k, v]) => `<option value="k:${esc(k)}"${rk < 0 && t.rootKey === k ? ' selected' : ''}>${esc(v)}</option>`).join('') + `</optgroup></select>`;
   }
+  b += contextHTML(t, true);
   b += fText('Label shown on this tree', t.id, 'root', t.root);
   b += `<div class="attrgrid"><div>${fText('RTO', t.id, 'rto', t.rto)}</div><div>${fText('MTD', t.id, 'mtd', t.mtd)}</div></div>`;
   b += `<div class="hint">Recovery time objective and maximum tolerable downtime of the affected service (NIST SP 800-34). Compare them with each action's time to implement.</div>`;
@@ -2425,7 +2462,7 @@ function viewBody(){
   if (!f) {
     const t = tree();
     return `<div class="vtitle">${esc(t.name)}</div><div class="badges">${isBarrierTree(t) ? badge('Starts from a barrier') : ''}${badge(t.side === 'prevention' ? 'Prevention side' : 'Mitigation side')}${badge(t.domain === 'outage' ? 'Operational outage' : 'Cyber')}${t.rto ? badge('RTO ' + t.rto) : ''}${t.mtd ? badge('MTD ' + t.mtd) : ''}</div>` +
-      (t.root ? `<div class="hint">${esc(rootPrefix(t))}${esc(t.root)}</div>` : '') + `<div class="md">${md(t.desc)}</div>` + sec('key', 'How to read the boxes', keyHTML()) +
+      (contextHTML(t, true) || (t.root ? `<div class="hint">${esc(rootPrefix(t))}${esc(t.root)}</div>` : '')) + `<div class="md">${md(t.desc)}</div>` + sec('key', 'How to read the boxes', keyHTML()) +
       `<div class="hint">Click any box to read its details. Use the filter to find, for example, reversible actions that take under an hour and need no executive approval.</div>`;
   }
   const n = f.node;
@@ -2437,6 +2474,8 @@ function viewBody(){
     h += actionBadges(a);
     const row = (k, v) => v ? `<tr><td>${k}</td><td>${esc(v)}</td></tr>` : '';
     h += `<table class="htable">${row('Category', CATS[a.cat])}${row('Evidence impact', a.evidence && EVID[a.evidence].label)}${row('Tip-off risk', a.tipoff && TIP[a.tipoff].label)}${row('Effort', a.effort && EFFORT[a.effort].label)}${row('Effectiveness', a.effect && EFFECT[a.effect].label)}${row('Cost', a.cost && COST[a.cost].label)}${row('Owner', a.owner)}${row('Reference', a.ref)}${row('Bowtie barriers', a.links.map(linkLabel).join(' · '))}${row('Barrier notes', a.barriers)}${row('Time box', n.timebox)}</table>`;
+    const inBt = a.links.filter(l => linkStatus(l) === 'in' && D.btLink && btFindBarrier(linkRef(l)));
+    if (inBt.length) h += `<div class="hint">Open in Bowtie: ${inBt.map(l => `<a href="${esc(bowtieHref(l))}">${esc(linkLabel(l))} ↗</a>`).join(' · ')}</div>`;
     h += `<div class="md">${md(a.desc)}</div>`;
   } else h += `<div class="md">${md(n.desc)}</div>`;
   if (n.children.length) h += `<h3>Next</h3>` + n.children.map(c => `<div class="vlink" data-goto="${esc(c.id)}">${c.via === 'answer' ? `<b>${esc(c.answer || '?')}:</b> ` : c.via === 'fallback' ? '<b>If not possible:</b> ' : c.via === 'parallel' ? '<b>In parallel:</b> ' : '→ '}${esc(nodeLabel(c))}</div>`).join('');
@@ -2690,7 +2729,7 @@ function renderWalk(){
     card += `</div>`;
   }
   const log = W.log.length ? `<ol>${W.log.map(l => `<li><time>${hhmm(l.t)}</time><b>${esc(l.step)}</b> → ${esc(l.choice)}${l.note ? `<div class="hint">${esc(l.note)}</div>` : ''}</li>`).join('')}</ol>` : `<div class="hint">Each choice is recorded here with the time, for the after-action review.</div>`;
-  $('#walk').innerHTML = `<div class="ptools"><button id="wClose">← Back to tree</button><b>${esc(t.name)}</b><span class="spacer"></span><button id="wBack"${W.hist.length ? '' : ' disabled'}>↶ Back one step</button><button id="wRestart">Restart</button><button id="wExport" class="primary"${W.log.length ? '' : ' disabled'}>Export log</button></div>` +
+  $('#walk').innerHTML = `<div class="ptools"><button id="wClose">← Back to tree</button><b>${esc(t.name)}</b>${treeContext(t).length ? `<span class="wctx">${esc(treeContext(t).map(([k, v]) => k + ': ' + v).join(' · '))}</span>` : ''}<span class="spacer"></span><button id="wBack"${W.hist.length ? '' : ' disabled'}>↶ Back one step</button><button id="wRestart">Restart</button><button id="wExport" class="primary"${W.log.length ? '' : ' disabled'}>Export log</button></div>` +
     `<div class="wbody"><div class="wcard">${card}</div><div class="wlog"><b>Decision log</b>${log}</div></div>`;
 }
 function walkStep(goId, choice, end){
@@ -2703,7 +2742,7 @@ function walkStep(goId, choice, end){
 }
 function exportLog(){
   const t = tree();
-  const lines = [`# Decision log: ${t.name}`, '', `Started ${W.started}`, ''];
+  const lines = [`# Decision log: ${t.name}`, '', ...treeContext(t).map(([k, v]) => `- ${k}: ${v}`), ...(treeContext(t).length ? [''] : []), `Started ${W.started}`, ''];
   W.log.forEach((l, i) => { lines.push(`${i + 1}. ${l.t} | ${l.step} | ${l.choice}`); if (l.note) lines.push(`   Note: ${l.note}`); });
   download(new Blob([lines.join('\n') + '\n'], {type:'text/markdown'}), fileBase(t.name) + '-log.md'); toast('Exported decision log');
 }
@@ -2785,6 +2824,7 @@ const HELP = {
 <h4>Link to the bowtie</h4>
 <ul><li>Each tree starts from a bowtie <b>barrier</b>, <b>threat</b> (prevention) or <b>consequence</b> (mitigation): pick it under <b>Starts from</b> in the tree panel.</li>
 <li>A <b>barrier tree</b> records the decision to use that barrier: the situation, the criteria and choices and, when a person decides, who approves. On the Bowtie page, select a barrier and click <b>+ New decision tree</b> (or right-click it and pick <b>New decision tree</b>): this page opens with a first draft of the decision, linked to the barrier and its library action. Undo removes it. A barrier that has a tree shows a small tree mark on its box, and <b>Open decision tree</b> in its panel or right-click menu opens it here.</li>
+<li>With a bowtie linked, the tree panel (Edit and View) shows what the decision is about: the barrier, its threat or consequence with its likelihood or severity, the worst consequence for a prevention-side tree, and the top event. Walk through shows the same at the top, and the decision log starts with it. <b>Open in Bowtie ↗</b> there, the ↗ on an action's barrier links, and <b>Open in Bowtie</b> on an action in View select that box on the Bowtie page.</li>
 <li>Each library action lists the <b>bowtie barriers</b> it supports. Starter actions come linked to Bowtie library barriers, so they match any bowtie built from its templates.</li>
 <li><b>Use the bowtie open on the Bowtie page</b> or <b>Link a bowtie file</b> to pick from your own diagram's threats, consequences and barriers, including ones you added yourself.</li>
 <li><b>+ Link a barrier…</b> opens a picker. <b>This threat</b> (or consequence) shows only the barriers on this tree's row of the linked bowtie, <b>Linked bowtie</b> shows all of its barriers, and <b>Library</b> lists the Bowtie library by category. Type in the search box to narrow any of them.</li>

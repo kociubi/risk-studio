@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FotB1iKxtikfmbX9lcxY0A8hqglll9PtGuvMCY/VHE4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6OFrjVfiIAIotBbLviglkoSwcnVj1ERnxZQzts4CXZQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -5744,6 +5744,23 @@ function takeHandoff(){
   $('#hoSave').onclick = async () => { closeModal(); await FILELINK.save(); const st = FILELINK.state; if (!st.name || st.dirty) { toast('Not saved, so the open bowtie was kept'); return; } loadDiagram(d, '', true); toast('Saved, then opened ' + (d.title || 'the bowtie') + ' from the tabletop planner'); };
 }
 takeHandoff();
+// From the Decision trees page: #select=<id or library key> selects that box (a barrier, threat or consequence) when the
+// bowtie open here has it. The value is only compared with ids and keys; nothing from it is shown or stored.
+function takeSelect(){
+  const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const ref = (hp.get('select') || '').slice(0, 80); if (!hp.has('select')) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+  let hit = ref && findNode(ref) ? ref : null;
+  if (!hit && ref) for (const r of [...D.threats, ...D.consequences]) {
+    if (!hit && r.key === ref) hit = r.id;
+    for (const b of r.barriers) { if (!hit && b.key === ref) hit = b.id; for (const e of b.escalations) for (const x of e.barriers) if (!hit && x.key === ref) hit = x.id; }
+  }
+  if (!hit) { toast('That item is not in the bowtie open here'); return; }
+  if (mode === 'table') setMode(editing ? 'edit' : 'view');
+  select(hit); requestAnimationFrame(() => { if (typeof revealSel === 'function') revealSel(); });
+}
+takeSelect();
+window.addEventListener('hashchange', () => { if (/^#select=/.test(location.hash)) takeSelect(); });
 /* ============================== global search ============================== */
 // A search popup (🔍 button, Ctrl+K or /). The page supplies the items; results are grouped by section, then by type.
 // cfg: collect() -> [{sec, kind, color, label, crumb, fields:[[name, text], ...], go, pick()}], kinds: {kind: plural title}, secs: [section order],
