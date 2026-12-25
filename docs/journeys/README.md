@@ -27,10 +27,10 @@ Each journey has a status, from reading the code and Help (version 0.9.0). The c
 | [bowtie.md](bowtie.md) | Standalone bowtie | B1–B18 | 17 | 1 | 0 |
 | [decision-trees.md](decision-trees.md) | Standalone decision trees | D1–D15 | 12 | 1 | 2 |
 | [linking.md](linking.md) | Bowtie and decision tree links, including the barrier-first model | L1–L15 | 10 | 3 | 2 |
-| [tabletop.md](tabletop.md) | Tabletop exercise planner | T1–T19 | 16 | 0 | 3 |
+| [tabletop.md](tabletop.md) | Tabletop exercise planner | T1–T19 | 17 | 0 | 2 |
 | [end-to-end.md](end-to-end.md) | One scenario across the three pages | E1–E11 | 9 | 2 | 0 |
 | [cross-cutting.md](cross-cutting.md) | Saving, opening, storage, settings, help, AI edition | X1–X20 | 17 | 2 | 1 |
-| | **Total** | **103** | **84** | **10** | **9** |
+| | **Total** | **103** | **85** | **10** | **8** |
 
 ## Decision trees: the target model
 
