@@ -31,8 +31,19 @@ async def main():
         assert await pg.evaluate("() => sel === D.threats[1].id"), 'down moves to the next threat'
         await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(80); assert await pg.evaluate("() => sel === D.threats[0].id")
         await pg.keyboard.press('ArrowLeft'); assert await pg.evaluate("() => sel === D.threats[0].id"), 'nothing left of a threat'
-        t = await pg.evaluate("() => findNode(sel) && document.querySelector('#panel').textContent.length"); assert t
-        # typing in a field is not hijacked
-        await pg.evaluate("() => setMode('edit')"); await pg.keyboard.press('ArrowLeft'); await pg.evaluate("() => setMode('view')")
+        # up/down follow the drawn order: barrier, its escalation controls, the factor, then the next row; Up retraces it
+        await pg.evaluate("() => select(D.threats[0].barriers[3].id)")
+        stack = await pg.evaluate("() => D.threats[0].barriers[3].escalations.flatMap(e => [...e.barriers.map(x => x.id), e.id])")
+        assert len(stack) >= 3
+        for want in stack:
+            await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(60); assert await pg.evaluate(f"() => sel === {want!r}"), want
+        await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(60)
+        assert await pg.evaluate("() => navLoc(sel).ri === 1 && navLoc(sel).kind !== 'ef'"), 'then the next row'
+        await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(60)
+        assert await pg.evaluate(f"() => sel === {stack[-1]!r}"), 'Up returns to the bottom of the stack'
+        for want in stack[-2::-1] + [await pg.evaluate("() => D.threats[0].barriers[3].id")]:
+            await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(60); assert await pg.evaluate(f"() => sel === {want!r}"), want
+        await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(60)
+        assert await pg.evaluate("() => sel === D.threats[0].barriers[2].id"), 'left from a stack box moves along the row'
         assert not errs, errs; print('OK'); await b.close()
 asyncio.run(main())

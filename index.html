@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPS1tTPn+0IEqzoTcfsw6gQ4rWlkaYJX2GoijPBvda8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DfjSglIsm95p6T7ZJ1dbjzrQmARp/c8n3kLZQI33AVg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -5190,21 +5190,29 @@ function arrowNav(dir){
   if (!loc) { geo(); return; }
   const rows = loc.side === 'L' ? D.threats : D.consequences, row = rows[loc.ri];
   const path = loc.side === 'L' ? [row.id, ...row.barriers.map(b => b.id)] : [...row.barriers.map(b => b.id), row.id];   // left to right
-  const rowAt = ri => rows[Math.max(0, Math.min(rows.length - 1, ri))];
-  const colId = r => { const ids = loc.side === 'L' ? [r.id, ...r.barriers.map(b => b.id)] : [...r.barriers.map(b => b.id), r.id]; return ids[Math.min(loc.side === 'L' ? loc.pos : (loc.kind === 'row' ? ids.length - 1 : loc.pos - 1), ids.length - 1)]; };
-  const rowMove = d => { const nr = loc.ri + d; if (nr < 0 || nr >= rows.length) return false; return go(colId(rows[nr])); };
+  // Escalation boxes hang below their barrier in the order drawn: each factor's controls, then the factor itself.
+  const stackOf = b => b ? b.escalations.flatMap(e => [...e.barriers.map(x => x.id), e.id]) : [];
+  const mainId = loc.kind === 'row' ? row.id : loc.b.id;
+  const stack = loc.kind === 'row' ? [] : stackOf(loc.b), si = stack.indexOf(sel);
+  const cx = id => { const e = els.find(x => x.dataset.id === id); if (!e) return 0; const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+  const curX = cx(mainId);
+  // in another row, the box whose column is nearest on screen; going up lands at the bottom of its stack
+  const rowMove = d => {
+    const nr = loc.ri + d; if (nr < 0 || nr >= rows.length) return false;
+    const r = rows[nr], ids = [r.id, ...r.barriers.map(x => x.id)].filter(id => els.some(e => e.dataset.id === id));
+    let best = ids[0], bd = 1e9; for (const id of ids) { const dd = Math.abs(cx(id) - curX); if (dd < bd) { bd = dd; best = id; } }
+    if (d < 0) { const nb = r.barriers.find(x => x.id === best); const st = stackOf(nb); if (st.length) best = st[st.length - 1]; }
+    return go(best);
+  };
   if (dir === 'ArrowRight' || dir === 'ArrowLeft') {
-    if (loc.kind === 'ef' || loc.kind === 'efb') { geo(); return; }
-    const i = path.indexOf(sel), n = dir === 'ArrowRight' ? i + 1 : i - 1;
+    const i = path.indexOf(mainId), n = dir === 'ArrowRight' ? i + 1 : i - 1;
     if (n >= 0 && n < path.length) { go(path[n]); return; }
-    if ((loc.side === 'L') === (dir === 'ArrowRight')) { go('top'); return; }
+    if ((loc.side === 'L') === (dir === 'ArrowRight')) go('top');
     return;
   }
   const down = dir === 'ArrowDown';
-  if (loc.kind === 'ef') { if (down) { if (loc.e.barriers.length) go(loc.e.barriers[0].id); else if (loc.ei + 1 < loc.b.escalations.length) go(loc.b.escalations[loc.ei + 1].id); else rowMove(1); } else go(loc.ei ? loc.b.escalations[loc.ei - 1].id : loc.b.id); return; }
-  if (loc.kind === 'efb') { if (down) { if (loc.xi + 1 < loc.e.barriers.length) go(loc.e.barriers[loc.xi + 1].id); else if (loc.ei + 1 < loc.b.escalations.length) go(loc.b.escalations[loc.ei + 1].id); else rowMove(1); } else go(loc.xi ? loc.e.barriers[loc.xi - 1].id : loc.e.id); return; }
-  if (loc.kind === 'barrier' && down && loc.b.escalations.length) { go(loc.b.escalations[0].id); return; }
-  rowMove(down ? 1 : -1);
+  if (down) { if (loc.kind === 'row') { rowMove(1); return; } if (si + 1 < stack.length) go(stack[si + 1]); else if (si < 0 && stack.length) go(stack[0]); else rowMove(1); }
+  else { if (loc.kind === 'row') { rowMove(-1); return; } if (si > 0) go(stack[si - 1]); else if (si === 0) go(mainId); else rowMove(-1); }
 }
 function doAct(act){
   if (act === 'add-owner') {

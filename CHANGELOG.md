@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+Bowtie View arrow keys: up and down now follow the drawn order (a barrier, then its escalation controls, then the factor, then the next row) and pick the nearest column on screen; Up retraces the same steps. Left and right from an escalation box move along the row.
+
 Bowtie page, View mode: right-click a box for **Show details** (opens the Panel; greyed out when it is already open) or **Edit** (switches to Edit mode with the box still selected). The arrow keys move the selection from box to box following the drawn layout, so the Panel updates as you go.
 
 ## 0.9.0 - 2026-12-24
