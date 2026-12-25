@@ -82,7 +82,7 @@ A tabletop file keeps trimmed copies of the bowtie and trees it links, so it ope
 Every file Risk Studio saves records two numbers:
 
 - `version`: the file format. It changes only when the format does.
-- `appVersion`: the Risk Studio version that wrote the file, such as `0.9.0`.
+- `appVersion`: the Risk Studio version that wrote the file, such as `0.10.0`.
 
 Files from before `appVersion` was added still open. See [Version history](Version-history).
 
