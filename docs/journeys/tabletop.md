@@ -186,13 +186,10 @@ Back to [all journeys](README.md).
 
 ## T19 Export a barrier implementation status list
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Works** · Tests: `barrier_status_export`
 
-**Today:** the exercise keeps each linked barrier's implementation status from the bowtie, but no output lists it.
+1. Link the exercise's bowtie (T6) and, if you like, pick the threat path and how each barrier plays.
+2. In **Present**, choose **Barrier status list**: **Preview**, or **Export Word**.
+3. The document lists every barrier in the bowtie, by threat and by consequence, escalation barriers included, with its implementation status (implemented, in progress, planned, not implemented, or not set), whether it is on the threat path and, if so, how it plays. A summary counts each status.
 
-**Intended flow (agreed Dec 25):**
-
-1. In **Present**, export a barrier status list as its own document, separate from the other outputs.
-2. It lists every barrier in the exercise's bowtie, not only those on the threat path, with its implementation status (implemented, in progress, planned, not implemented); in effect a subset of the bowtie's table view.
-
-**Result:** an informational list the facilitator and players can see before deciding how each barrier plays. It may later become part of the after-action report.
+**Result:** an informational list the facilitator and players can see before deciding how each barrier plays, separate from the other outputs. It may later become part of the after-action report.

@@ -214,7 +214,15 @@ const RS = (() => {
     for (const k of KINDS) { const d = v[k]; if (d == null) continue; if (typeof d !== 'object' || Array.isArray(d) || !ok[k](d)) return 'The scenario file has a damaged ' + NAMES[k].toLowerCase() + ' part'; docs[k] = d; }
     if (!docs.bowtie) return 'The scenario file has no bowtie';
     const name = txt(v.name, 120) || (typeof docs.bowtie.title === 'string' ? docs.bowtie.title : '') || 'Imported scenario';
-    return create(name, docs, typeof v.seed === 'string' ? v.seed : '') ? '' : 'Could not store the scenario';
+    if (!create(name, docs, typeof v.seed === 'string' ? v.seed : '')) return 'Could not store the scenario';
+    viewAll(); return '';
+  }
+  // Opening a file opens it in View on every page (each page keeps its own Diagram, Table or Plan area), so whoever reads
+  // shared work can't change it by accident. Edit switches back.
+  function viewAll(){
+    const g = k => { try { return store.getItem(k) || ''; } catch(e) { return ''; } }, p = (k, v) => { try { store.setItem(k, v); } catch(e) {} };
+    for (const k of ['bowtie-studio.mode', 'decision-trees.mode']) { const m = g(k); p(k, m === 'table' || m === 'tview' ? 'tview' : 'view'); }
+    const t = g('tabletop.mode').split(':')[0]; p('tabletop.mode', (['plan', 'table', 'present'].includes(t) ? t : 'plan') + ':view');
   }
   function openFile(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -352,6 +360,7 @@ const RS = (() => {
 <h4>Standalone or end-to-end</h4>
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
 <li>Each page shows one document at a time. In a fresh browser every page opens blank; after that it reopens what you were working on. <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
+<li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
 <ul><li><b>The bowtie is the entry point.</b> Start a scenario on the Bowtie page: <b>Scenario ▾ ▸ New scenario…</b>, <b>File ▸ New blank scenario</b> (a blank bowtie with empty trees and tabletop), a template, the guided builder, or opening a bowtie file. A bowtie about another top event asks whether to start a new scenario or replace this scenario's bowtie.</li>
@@ -689,5 +698,5 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();

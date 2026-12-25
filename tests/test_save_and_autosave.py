@@ -58,6 +58,11 @@ async def main():
             await pg.click('#bFile'); await pg.click('#bOpen'); await pg.wait_for_timeout(300)
             s = await st(); print('open', s); assert s['name'] == 'other' + ext and s['linked'] and not s['dirty']
             assert await pg.evaluate("D.title") == 'Other file'
+            # an opened file opens in View; Edit switches back
+            vm = await pg.evaluate("[document.body.classList.contains('view-mode'), document.getElementById('toast').textContent]")
+            print('opened in view', vm); assert vm[0] and 'in View' in vm[1], vm
+            await pg.click('#editSeg button[data-edit="1"]'); await pg.wait_for_timeout(150)
+            assert not await pg.evaluate("document.body.classList.contains('view-mode')")
             # New: unlinked, so Save cannot overwrite the old file
             await pg.click('#bFile'); await pg.click('#bNew'); await pg.wait_for_timeout(200)
             s = await st(); print('after new', s); assert not s['linked'] and not s['name']

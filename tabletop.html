@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qsqgiNM/a6ZMk0ZAyYWRBEahltm/aR3E9m1+t/140oY='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z1FDek0XxLbEcwWREyThKp1xgO1jMeQU5t4RhjEIwEw='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tabletop · Risk Studio</title>
 <style>
@@ -762,7 +762,15 @@ const RS = (() => {
     for (const k of KINDS) { const d = v[k]; if (d == null) continue; if (typeof d !== 'object' || Array.isArray(d) || !ok[k](d)) return 'The scenario file has a damaged ' + NAMES[k].toLowerCase() + ' part'; docs[k] = d; }
     if (!docs.bowtie) return 'The scenario file has no bowtie';
     const name = txt(v.name, 120) || (typeof docs.bowtie.title === 'string' ? docs.bowtie.title : '') || 'Imported scenario';
-    return create(name, docs, typeof v.seed === 'string' ? v.seed : '') ? '' : 'Could not store the scenario';
+    if (!create(name, docs, typeof v.seed === 'string' ? v.seed : '')) return 'Could not store the scenario';
+    viewAll(); return '';
+  }
+  // Opening a file opens it in View on every page (each page keeps its own Diagram, Table or Plan area), so whoever reads
+  // shared work can't change it by accident. Edit switches back.
+  function viewAll(){
+    const g = k => { try { return store.getItem(k) || ''; } catch(e) { return ''; } }, p = (k, v) => { try { store.setItem(k, v); } catch(e) {} };
+    for (const k of ['bowtie-studio.mode', 'decision-trees.mode']) { const m = g(k); p(k, m === 'table' || m === 'tview' ? 'tview' : 'view'); }
+    const t = g('tabletop.mode').split(':')[0]; p('tabletop.mode', (['plan', 'table', 'present'].includes(t) ? t : 'plan') + ':view');
   }
   function openFile(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -900,6 +908,7 @@ const RS = (() => {
 <h4>Standalone or end-to-end</h4>
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
 <li>Each page shows one document at a time. In a fresh browser every page opens blank; after that it reopens what you were working on. <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
+<li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
 <ul><li><b>The bowtie is the entry point.</b> Start a scenario on the Bowtie page: <b>Scenario ▾ ▸ New scenario…</b>, <b>File ▸ New blank scenario</b> (a blank bowtie with empty trees and tabletop), a template, the guided builder, or opening a bowtie file. A bowtie about another top event asks whether to start a new scenario or replace this scenario's bowtie.</li>
@@ -1237,7 +1246,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 "use strict";
@@ -1344,13 +1353,21 @@ function normRef(r){
 }
 const refOf = r => r ? (r.key ? 'k:' + r.key : r.id ? 'i:' + r.id : 'l:' + String(r.label || '').toLowerCase()) : '';
 // Trimmed copy of a Risk Studio bowtie: hazard, top event, threats and consequences with their barriers.
+// A barrier's escalation barriers, each with its escalation factor and implementation status. From a bowtie
+// (escalation factors, each with barriers) or from a saved snapshot (flat, with the factor's label).
+function escSnap(v, flat){
+  const out = [], st = b => pick({implemented:1, in_progress:1, planned:1, not_implemented:1}, b && b.status);
+  if (flat) { for (const b of arr(v, 60)) { const y = normRef(b); if (y) { y.status = st(b); y.factor = str(b.factor, 300); out.push(y); } } return out; }
+  for (const e of arr(v, 20)) { if (!e || typeof e !== 'object') continue; for (const b of arr(e.barriers, 20)) { const y = normRef(b); if (y) { y.status = st(b); y.factor = str(e.label, 300); out.push(y); } } }
+  return out.slice(0, 60);
+}
 function snapBowtie(raw, label){
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const lbl = o => o && typeof o === 'object' ? str(o.label, 300) : '';
   const rows = (v, side) => arr(v, 100).map(r => {
     const o = normRef(r); if (!o) return null;
     o.barriers = [];
-    for (const b of arr(r && r.barriers, 60)) { const x = normRef(b); if (x) { x.side = side; x.status = pick({implemented:1, in_progress:1, planned:1, not_implemented:1}, b.status); o.barriers.push(x); } }
+    for (const b of arr(r && r.barriers, 60)) { const x = normRef(b); if (x) { x.side = side; x.status = pick({implemented:1, in_progress:1, planned:1, not_implemented:1}, b.status); const e = escSnap(b.escalations); if (e.length) x.esc = e; o.barriers.push(x); } }
     return o;
   }).filter(Boolean);
   const out = {label:str(label || raw.label || raw.title, 200) || 'Linked bowtie', hazard:lbl(raw.hazard) || str(raw.hazard, 300), topEvent:lbl(raw.topEvent) || str(raw.topEvent, 300),
@@ -1390,7 +1407,7 @@ function normTreesSnap(v){
 }
 function normBowtieSnap(v){
   if (!v || typeof v !== 'object') return null;
-  const rows = (x, side) => arr(x, 100).map(r => { const o = normRef(r); if (!o) return null; o.barriers = arr(r.barriers, 60).map(b => { const y = normRef(b); if (y) { y.side = side; y.status = pick({implemented:1, in_progress:1, planned:1, not_implemented:1}, b.status); } return y; }).filter(Boolean); return o; }).filter(Boolean);
+  const rows = (x, side) => arr(x, 100).map(r => { const o = normRef(r); if (!o) return null; o.barriers = arr(r.barriers, 60).map(b => { const y = normRef(b); if (y) { y.side = side; y.status = pick({implemented:1, in_progress:1, planned:1, not_implemented:1}, b.status); const e = escSnap(b.esc, true); if (e.length) y.esc = e; } return y; }).filter(Boolean); return o; }).filter(Boolean);
   return {label:str(v.label, 200) || 'Linked bowtie', hazard:str(v.hazard, 300), topEvent:str(v.topEvent, 300), threats:rows(v.threats, 'prev'), consequences:rows(v.consequences, 'mit'),
     template:okKey(v.template), file:bowtieFile(v.file), hosting:hostMap(v.hosting)};
 }
@@ -2104,7 +2121,36 @@ function aarDoc(){
   b.push({t:'pb'}, {t:'h1', text:'Improvement plan'}, {t:'table', head:['Finding', 'Corrective action', 'Objective or capability', 'Owner', 'Start', 'Due', 'Status'], w:[5, 5, 3, 3, 2, 2, 2], rows:[...Array(8)].map(() => ['', '', '', '', '', '', ''])});
   return {name:'After-action report and improvement plan', file:'after-action-report', blocks:b};
 }
-const DOCS = {guide:guideDoc, handout:handoutDoc, evaluator:evaluatorDoc, aar:aarDoc};
+// Barrier status list: every barrier in the exercise's bowtie (escalation barriers too), with its implementation status
+// and, for barriers on the threat path, how it plays. Informational; in effect a subset of the bowtie's table view.
+const IMPL = {implemented:'Implemented', in_progress:'In progress', planned:'Planned', not_implemented:'Not implemented'};
+function barrierStatusRows(){
+  const bt = X.bowtie, rows = []; if (!bt) return rows;
+  const onPath = new Set(pathBarriers().map(x => refOf(x.b)));
+  const add = (g, side) => { for (const r of bt[g]) for (const b of r.barriers) {
+    const p = onPath.has(refOf(b));
+    rows.push({side, row:r.label, label:b.label, status:b.status, path:p, play:p ? PLAY[playOf(b)] || '' : ''});
+    for (const e of b.esc || []) rows.push({side, row:r.label, label:e.label, factor:e.factor, of:b.label, status:e.status, path:false, play:''});
+  } };
+  add('threats', 'prev'); add('consequences', 'mit');
+  return rows;
+}
+function barrierStatusDoc(){
+  const bt = X.bowtie, rows = barrierStatusRows();
+  const b = [{t:'title', text:'Barrier implementation status'}, {t:'p', text:X.title, b:true}];
+  if (!bt) { b.push({t:'p', text:'No bowtie is linked to this exercise. Link one in step 2, Scenario.'}); return {name:'Barrier status list', file:'barrier-status', blocks:b}; }
+  const n = k => rows.filter(r => r.status === k).length, none = rows.filter(r => !r.status).length;
+  b.push({t:'kv', rows:[['Bowtie', bt.label], ['Top event', bt.topEvent || ''], ['Barriers', String(rows.length)],
+    ['Implementation status', Object.keys(IMPL).map(k => `${IMPL[k]} ${n(k)}`).concat(none ? [`Not set ${none}`] : []).join(' · ')]]});
+  b.push({t:'note', text:'For information. Implementation status comes from the linked bowtie. How a barrier plays is set in step 2, Scenario, for barriers on the threat path.'});
+  for (const [side, title, col] of [['prev', 'Prevention side (threats)', 'Threat'], ['mit', 'Mitigation side (consequences)', 'Consequence']]) {
+    const list = rows.filter(r => r.side === side); if (!list.length) continue;
+    b.push({t:'h1', text:title}, {t:'table', head:[col, 'Barrier', 'Implementation status', 'On the threat path'], w:[5, 6, 3, 3],
+      rows:list.map(r => [r.row, r.factor ? `${r.label} (escalation barrier for ${r.factor}, on ${r.of})` : r.label, IMPL[r.status] || 'Not set', r.path ? 'Yes' + (r.play ? ': ' + r.play : '') : 'No'])});
+  }
+  return {name:'Barrier status list', file:'barrier-status', blocks:b};
+}
+const DOCS = {guide:guideDoc, handout:handoutDoc, evaluator:evaluatorDoc, aar:aarDoc, barriers:barrierStatusDoc};
 
 /* ----- HTML preview ----- */
 function blocksHTML(doc){
@@ -2160,7 +2206,8 @@ const OUTS = [
   ['deck', 'Briefing deck', 'PowerPoint', 'One slide per inject and per decision point, a slide per return-to-operations gate, and a hot wash slide.'],
   ['evaluator', 'Evaluator sheet', 'Word', 'Objectives with criteria and rating boxes, timing milestones, decision log and gate checklist.'],
   ['aar', 'After-action report and improvement plan', 'Word', 'HSEEP-style template, prefilled from the plan, with blanks to fill in after the exercise.'],
-  ['msel', 'MSEL', 'Excel', 'Master Scenario Events List: one row per inject, decision point and branch.']
+  ['msel', 'MSEL', 'Excel', 'Master Scenario Events List: one row per inject, decision point and branch.'],
+  ['barriers', 'Barrier status list', 'Word', 'Every barrier in the bowtie with its implementation status, and how it plays when it is on the threat path. For information.']
 ];
 function outputsHTML(full){
   let h = full ? `<div class="wrap"><div class="stephead"><h1>Exercise package</h1></div><p class="lead">${esc(STEPS[6].lead)}</p>` : '';
@@ -3596,6 +3643,7 @@ const HELP = {
 <li><b>Participant handout</b> (Word): purpose, objectives, roles, ground rules, agenda and the scenario starter. No injects ahead of time and nothing marked facilitator only.</li>
 <li><b>Briefing deck</b> (PowerPoint, 16:9): one slide per inject and per decision point, a slide per return-to-operations gate, and a hot wash slide. Nothing marked facilitator only.</li>
 <li><b>Evaluator sheet</b> and <b>after-action report and improvement plan</b> (Word): HSEEP-style templates, prefilled from the plan, with rating boxes and blanks to fill in by hand. The ratings are P (performed), PwC (performed with challenges), N (not performed) and N/O (not observed).</li>
+<li><b>Barrier status list</b> (Word): every barrier in the linked bowtie, escalation barriers included, with its implementation status, and how it plays for barriers on the threat path. For information, separate from the other outputs.</li>
 <li><b>MSEL</b> (Excel). The classification label from Setup is printed on every page and slide. Word files can be saved as PDF from Word.</li></ul>`},
   'end-to-end':{title:'Standalone and end-to-end scenarios', body:RS.HELP}
 };
@@ -3704,7 +3752,7 @@ function makeFileLink(c){
     get state(){ return {name, dirty, linked:!!handle, auto}; }
   };
 }
-window.FILELINK = makeFileLink({kind:'tabletop', label:'Tabletop exercise', autoKey:'tabletop.autosave', dirtyKey:() => RS.key('tabletop') + '.unsaved', suggest:() => fileBase() + '.tabletop.json', upload:() => $('#file').click(), open:openText,
+window.FILELINK = makeFileLink({kind:'tabletop', label:'Tabletop exercise', autoKey:'tabletop.autosave', dirtyKey:() => RS.key('tabletop') + '.unsaved', suggest:() => fileBase() + '.tabletop.json', upload:() => $('#file').click(), open:(t, n) => openText(t, n, true),
   serialize:() => JSON.stringify(Object.assign({format:'tabletop', version:1}, X, {appVersion:RS.VERSION}), null, 2)});
 $('#fAuto').addEventListener('change', e => FILELINK.setAuto(e.target.checked));
 $('#bSettings').onclick = () => RS.openSettings({});
@@ -3712,13 +3760,13 @@ $('#bFileName').onclick = () => FILELINK.save();
 $('#bSaveAs').onclick = () => FILELINK.saveAs();
 $('#bFile').addEventListener('click', () => FILELINK.show());
 
-function openText(txt, fname){
+function openText(txt, fname, fromFile){
   try {
     const raw = JSON.parse(txt);
     if (RS.isBundle(raw)) { const msg = RS.importBundle(raw); if (msg) throw new Error(msg); RS.markInternal(); location.href = 'tabletop.html'; return false; }
     if (raw && raw.format === 'bowtie-studio') throw new Error('this is a bowtie file. Link it in step 2, Scenario.');
     if (raw && raw.format === 'decision-trees') throw new Error('this is a decision trees file. Link it in step 4, Decision points.');
-    const d = normalize(raw); mutate(() => { X = d; selItem = null; }); toast('Opened ' + fname); return true;
+    const d = normalize(raw); mutate(() => { X = d; selItem = null; }); if (fromFile && editing) setEditing(false); toast('Opened ' + fname + (fromFile ? ' in View. Choose Edit to change it.' : '')); return true;
   } catch (err) { toast('Could not open: ' + err.message); return false; }
 }
 function readPicked(input, kind, fn){
@@ -3728,7 +3776,7 @@ function readPicked(input, kind, fn){
     f.text().then(t => fn(t, f.name));
   });
 }
-readPicked($('#file'), 'tabletop', (t, n) => { if (openText(t, n)) FILELINK.opened(n); });
+readPicked($('#file'), 'tabletop', (t, n) => { if (openText(t, n, true)) FILELINK.opened(n); });
 readPicked($('#btFile'), 'bowtie', (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkBowtie(raw, 'from ' + n); });
 readPicked($('#dtFile'), 'trees', (t, n) => { let raw; try { raw = JSON.parse(t); } catch(e) { toast('Could not read ' + n); return; } linkTrees(raw, 'from ' + n); });
 
