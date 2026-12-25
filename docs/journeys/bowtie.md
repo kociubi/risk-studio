@@ -19,23 +19,23 @@ Back to [all journeys](README.md).
 
 ## B2 Create a bowtie from a template
 
-**Risk profiler · Works** · Tests: `template_descriptions`, `grid_mod_templates`, `data_platform_templates`, `custom_templates`
+**Risk profiler · Works** · Tests: `template_picker`, `template_descriptions`, `grid_mod_templates`, `data_platform_templates`, `custom_templates`
 
 1. **File ▸ New from template…**
-2. Pick a category (Cybersecurity, Electric Utility - AMI, Electric Utility - Grid Modernization, Electric Utility - Other, Enterprise Data Platform) and a template card. Your own templates show alongside: **Connect templates folder…** (Chrome and Edge) or **Import template files…** (any browser).
-3. The template replaces the open bowtie (X5).
+2. Type in **Find a template** to narrow the list (name, top event, hazard, source, category or system, for example *head end*), or browse the categories (Cybersecurity, Electric Utility - AMI, Electric Utility - Grid Modernization, Electric Utility - Other, Enterprise Data Platform, Process safety), and pick a template card. A card with systems to host opens the guided builder (B3) at its top. Your own templates show alongside: **Connect templates folder…** (Chrome and Edge) or **Import template files…** (any browser).
+3. The template replaces the open bowtie (X5), and a message says which template started it and that Undo brings the old bowtie back.
 
 **Result:** a complete bowtie with descriptions, owners, application tags and framework references, ready to adjust. A card marked **End-to-end set** also offers **Start end-to-end →** (E1).
 
 ## B3 Create a bowtie with the guided builder
 
-**Risk profiler · Works** · Tests: `builder_hosting_png`, `template_builder_flow`, `scenario_categories`, `grid_mod_builder`
+**Risk profiler · Works** · Tests: `template_picker`, `builder_hosting_png`, `template_builder_flow`, `scenario_categories`, `grid_mod_builder`
 
 1. **File ▸ Guided builder…**
-2. **1 · Scenario:** pick a category and scenario, then set the diagram title, hazard and top event.
+2. **1 · Scenario:** pick a category and scenario, then set the diagram title, hazard and top event. Picking a scenario fills them; going back to a custom scenario keeps what you typed.
 3. **2 · Where are these systems hosted?** Add systems (HES, MDMS, CIS, data platform…), set where each is hosted and whether it matters for availability, security or integrity. These choices are remembered as defaults.
 4. **3 · Threats & consequences:** tick which to include.
-5. Set **Barriers per line for extra items** and whether to include **Escalation factors**, then **Create bowtie**.
+5. Set **Barriers per line for extra items** and whether to include **Escalation factors**, then **Create bowtie**. A message says what was built and how many systems it was tailored to; Undo brings the old bowtie back.
 
 **Result:** a bowtie tailored to the hosting choices: hosting-driven threats, controls, owners and consequences, with dashed tags for vendor-operated apps and a cloud mark for cloud-hosted ones.
 

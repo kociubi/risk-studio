@@ -49,7 +49,7 @@ Work autosaves in the browser tab you are using, and is gone when you close the 
 
 - Automatic bowtie layout: hazard, top event, threats, preventive and mitigating barriers, consequences, escalation factors and their controls
 - Barrier effectiveness, type, owner (picked from a reusable owner list), framework reference and implementation status (implemented / in progress / planned / not implemented)
-- Template library and guided builder, grouped by category:
+- Template library (with a find box: name, top event, hazard, source, category or system) and guided builder, grouped by category:
   - Cybersecurity (ransomware, data breach, BEC, privileged account takeover, cloud exposure, DDoS, supply chain, insider, OT historian)
   - Electric Utility - AMI (cellular backhaul loss, meter non-communication, remote disconnect, firmware, head-end outage, data integrity, AMI 2.0 / distributed intelligence meter apps, edge analytics, privacy, optical port reprogramming, manual reads)
   - Electric Utility - Grid Modernization (transformer load management, Volt/VAR optimization and CVR, energy efficiency M&V, demand response, DERMS and DER aggregators, revenue assurance, retail choice and load settlement, load research), with descriptions citing DOE, NREL, NERC/NATF, ERCOT and NRECA sources

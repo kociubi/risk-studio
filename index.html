@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o92xU+iog6RxFZdo8V03bkCcX7LBlbujYPd+NHz1Dmo='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pjmWv9EpBZ6FzJXVOQEWQ8YHJ7+U+U6PssVr3/IfTqs='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -73,6 +73,7 @@ button.add-e,.actions button.add-e{background:#fff6dc;border-color:#ebc65a;color
 .sheet-foot:empty{display:none}
 .cat{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 10px;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.cards .card[hidden],.cat[hidden]{display:none}.tplfind{position:sticky;top:-18px;z-index:2;background:var(--panel, #fff);padding:4px 0 10px;margin-bottom:6px}.tplfind input{width:100%}.tplfind .hint{margin-top:4px}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:.12s}
 .card:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(59,108,246,.15);transform:translateY(-1px)}
 .card b{display:block;font-size:14px;margin-bottom:4px}
@@ -3918,7 +3919,8 @@ function libAdd(group, key, el){
 
 /* ============================== modals ============================== */
 const modal = $('#modal');
-function openModal(title, body, foot){ $('#mTitle').textContent = title; $('#mBody').innerHTML = body; $('#mFoot').innerHTML = foot || ''; modal.hidden = false; }
+// A different dialog opens at its top; redrawing the same one (for example the template list after an import) keeps its place.
+function openModal(title, body, foot){ const same = !modal.hidden && $('#mTitle').textContent === title; $('#mTitle').textContent = title; $('#mBody').innerHTML = body; $('#mFoot').innerHTML = foot || ''; modal.hidden = false; if (!same) $('#mBody').scrollTop = 0; }
 function closeModal(){ modal.hidden = true; wantNewScenario = false; }
 $('#mClose').onclick = closeModal;
 modal.addEventListener('pointerdown', e => { if (e.target === modal) closeModal(); });
@@ -3928,7 +3930,8 @@ function guardReplace(go){
   if (RS.isOn()) { go(); return; }
   RS.guard({what:'bowtie', name:D.title, unsaved:FILELINK.state.dirty, save:async () => { await FILELINK.save(); return !FILELINK.state.dirty; }, go});
 }
-function loadDiagram(d, tplId, sure){ if (!sure) { guardReplace(() => loadDiagram(d, tplId, true)); return; } e2eGate(d, tplId, () => { if (GSHL) gsHighlight(null); mutate(() => { D = d; sel = null; }); if (window.FILELINK) FILELINK.detach(); closeModal(); requestAnimationFrame(fit); }); }
+// done: a message, or a function, for once the bowtie is on screen (not if the person cancels the question about unsaved changes).
+function loadDiagram(d, tplId, sure, done){ if (!sure) { guardReplace(() => loadDiagram(d, tplId, true, done)); return; } e2eGate(d, tplId, () => { if (GSHL) gsHighlight(null); mutate(() => { D = d; sel = null; }); if (window.FILELINK) FILELINK.detach(); closeModal(); requestAnimationFrame(fit); if (typeof done === 'function') done(); else if (done) toast(done); }); }
 
 /* ============================== custom templates ============================== */
 // User-made templates, added next to the built-in ones. In Chrome and Edge you connect a templates folder once
@@ -4038,7 +4041,7 @@ async function customTplClick(e){
   const c = e.target.closest('[data-ctpl]');
   if (c) {
     const t = TPL.list().find(t => t.id === c.dataset.ctpl); if (!t) return true;
-    try { const d = normalize(JSON.parse(JSON.stringify(t.data))); fillDescriptions(d); tagApps(d); mergeDiagramOwners(d); loadDiagram(d); toast('Started from template: ' + t.name); }
+    try { const d = normalize(JSON.parse(JSON.stringify(t.data))); fillDescriptions(d); tagApps(d); mergeDiagramOwners(d); loadDiagram(d, '', false, `Started from template: ${t.name}. Undo gets the old bowtie back.`); }
     catch (err) { toast('Could not use this template: ' + err.message); }
     return true;
   }
@@ -4062,21 +4065,31 @@ function openSaveTemplate(){
     catch (err) { toast('Could not save the template: ' + err.message); }
   };
 }
+// Template list filter: every word typed must appear in a card's name, top event, hazard, source, category or systems.
+function filterTemplates(q){
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  document.querySelectorAll('#mBody .card[data-find]').forEach(c => { const ok = words.every(w => c.dataset.find.includes(w)); c.hidden = !ok; if (ok) shown++; });
+  document.querySelectorAll('#mBody .cat[data-tcat]').forEach(h => { const cards = h.nextElementSibling; h.hidden = cards && ![...cards.children].some(c => !c.hidden); });
+  let none = $('#tplNone'); if (!none) { none = document.createElement('div'); none.id = 'tplNone'; none.className = 'hint'; $('.tplfind').appendChild(none); }
+  none.textContent = words.length ? (shown ? `${shown} template${shown > 1 ? 's' : ''} match.` : 'No template matches. Try fewer words, or start from the guided builder below.') : '';
+}
 async function openTemplates(){
   await TPL.refresh(false);
   const cats = {};
   for (const c of Object.keys(CAT_DOM)) cats[c] = [];
   for (const t of TEMPLATES) (cats[t.cat] = cats[t.cat] || []).push(t);
-  let h = customTplHTML();
+  let h = `<div class="tplfind"><input type="text" role="searchbox" id="tplFind" placeholder="Find a template: name, top event, source or system" aria-label="Find a template" autocomplete="off"></div>` + customTplHTML();
   for (const [cat, list] of Object.entries(cats)) {
     if (!list.length) continue;
-    h += `<div class="cat">${esc(cat)}</div><div class="cards">`;
+    h += `<div class="cat" data-tcat>${esc(cat)}</div><div class="cards">`;
     for (const t of list) {
       const d = buildFromSpec(Object.assign({}, t, {tailor:false}));
       const rows = [...d.threats, ...d.consequences];
       const nb = rows.reduce((a, r) => a + r.barriers.length, 0);
       const ne = rows.reduce((a, r) => a + r.barriers.reduce((x, b) => x + b.escalations.length, 0), 0);
-      h += `<div class="card" data-tpl="${t.id}"><b>${esc(t.name)}</b><div class="te">● ${esc(d.topEvent.label)}</div>
+      const find = [t.name, d.topEvent.label, d.hazard && d.hazard.label, t.source, cat, ...Object.keys(t.systems || {}).map(k => SYS[k] ? SYS[k].name : '')].filter(Boolean).join(' ').toLowerCase();
+      h += `<div class="card" data-tpl="${t.id}" data-find="${esc(find)}"><b>${esc(t.name)}</b><div class="te">● ${esc(d.topEvent.label)}</div>
         <div class="meta">${d.threats.length} threats · ${d.consequences.length} consequences · ${nb} barriers · ${ne} escalation factors</div>
         <div class="src">${esc(t.source)}</div>${setBadge(t.id)}${t.systems && Object.keys(t.systems).length ? `<div class="meta" style="margin-top:6px;color:var(--accent)">Opens in the builder to set where ${Object.keys(t.systems).length} systems are hosted →</div>` : ''}</div>`;
     }
@@ -4088,16 +4101,17 @@ async function openTemplates(){
   const asNew = wantNewScenario;
   openModal(asNew ? 'Start a new end-to-end scenario: pick its bowtie' : 'Start from a template', (asNew ? `<div class="wsnote"><b>New scenario.</b> The bowtie you pick starts a new scenario. Its decision trees and tabletop exercise are built from it when you open those pages; templates marked <b>End-to-end set</b> come with ready-made ones.</div>` : '') + h);
   wantNewScenario = asNew;
+  $('#tplFind').oninput = e => filterTemplates(e.target.value);
   $('#tplFile').onchange = async e => { const n = await TPL.importFiles([...e.target.files]); toast(n ? `Imported ${n} template${n > 1 ? 's' : ''}` : 'No bowtie templates found in those files'); openTemplates(); };
   $('#mBody').onclick = async e => {
     if (await customTplClick(e)) return;
     const c = e.target.closest('[data-tpl]'); if (!c) return;
     if (e.target.closest('[data-e2e]')) wantNewScenario = true;
-    if (c.dataset.tpl === '__blank') return loadDiagram(blankDiagram(), '');
+    if (c.dataset.tpl === '__blank') return loadDiagram(blankDiagram(), '', false, 'Started a blank bowtie. Undo gets the old one back.');
     if (c.dataset.tpl === '__builder') return openBuilder();
     const t = TEMPLATES.find(t => t.id === c.dataset.tpl);
     if (t.systems && Object.keys(t.systems).length) return openBuilder(t.id);
-    loadDiagram(buildFromSpec(Object.assign({}, t)), t.id);
+    loadDiagram(buildFromSpec(Object.assign({}, t)), t.id, false, `Started from template: ${t.name}. Undo gets the old bowtie back.`);
   };
 }
 
@@ -4167,12 +4181,15 @@ function openBuilder(tplId){
   const fillScen = () => {
     $('#wScen').innerHTML = `<option value="">— custom —</option>` + scenarios().map(t => `<option value="${t.id}"${tpl && tpl.id === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   };
+  // Picking a scenario fills the title, hazard and top event; going back to a custom scenario keeps what was typed.
+  const typed = new Set();
+  ['wTitle', 'wHazard', 'wTop'].forEach(id => $('#' + id).addEventListener('input', () => typed.add(id)));
   const applyScen = () => {
     if (tpl) {
       const p = tpl.preset != null ? LIB_PRESETS[tpl.preset] : [tpl.hazard, tpl.top];
-      $('#wHazard').value = p[0]; $('#wTop').value = p[1]; $('#wTitle').value = tpl.title || tpl.name;
+      $('#wHazard').value = p[0]; $('#wTop').value = p[1]; $('#wTitle').value = tpl.title || tpl.name; typed.clear();
       systems = Object.assign({}, tpl.systems || {});
-    } else { $('#wTitle').value = 'My bowtie'; $('#wHazard').value = ''; $('#wTop').value = ''; systems = {}; }
+    } else { if (!typed.has('wTitle')) $('#wTitle').value = 'My bowtie'; if (!typed.has('wHazard')) $('#wHazard').value = ''; if (!typed.has('wTop')) $('#wTop').value = ''; systems = {}; }
     renderSystems(); fillLists();
   };
   fillScen(); applyScen();
@@ -4202,9 +4219,10 @@ function openBuilder(tplId){
     spec.systems = sys;
     spec.hosting = Object.fromEntries(Object.keys(systems).map(id => [id, host[id]]));
     try { RS.store.setItem('bowtie-studio.hosting', JSON.stringify(Object.assign(savedHosting(), spec.hosting))); } catch(e) {}
-    loadDiagram(buildFromSpec(spec), spec.id || '');
-    const n2 = D.threats.filter(t => t.gen).length;
-    if (Object.keys(sys).length) toast(`Tailored to hosting of ${Object.keys(sys).length} systems` + (n2 ? ` · ${n2} hosting-driven threats` : ''));
+    loadDiagram(buildFromSpec(spec), spec.id || '', false, () => {
+      const n2 = D.threats.filter(t => t.gen).length;
+      toast(`Built ${D.title}` + (Object.keys(sys).length ? `, tailored to where ${Object.keys(sys).length} systems are hosted` + (n2 ? ` (${n2} hosting-driven threats)` : '') : '') + '. Undo gets the old bowtie back.');
+    });
   };
 }
 
@@ -5097,7 +5115,7 @@ const HELP = {
 <li>Switching between <b>View</b> and <b>Edit</b> keeps your zoom and position. Coming back from Table fits the diagram to the screen (or press <kbd>F</kbd> any time).</li>
 <li>Descriptions use Markdown. The <b>Edit</b> / <b>Preview</b> switch above the description box shows the formatted text instead of the editor, and it remembers your choice. Double-click the preview to edit again.</li><li>The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools. <b>Open in Bowtie</b> in the tabletop planner opens the exercise's bowtie here; if a different bowtie is open, you are asked first: Cancel, Save first or Replace.</li></ul>
 <h4>Build the diagram</h4>
-<ul><li><b>Start fast:</b> the page opens with a blank bowtie (or the one you were working on). Open the <b>File</b> menu. <b>New from template…</b> opens a ready-made bowtie. <b>Guided builder…</b> walks you through a scenario, where its systems are hosted, and which threats and consequences to include. Both are grouped by category: Cybersecurity, Electric Utility - AMI, Electric Utility - Grid Modernization, Electric Utility - Other and Enterprise Data Platform (data lake, lakehouse and warehouse: exfiltration, misconfiguration, data classification, insider misuse, data integrity, ransomware, privacy and CEII).</li><li><b>One bowtie at a time:</b> New, a template, the builder and <b>Open…</b> replace the bowtie on screen (Undo brings it back). If it has changes that are not saved to a file, you are asked first: <b>Cancel</b>, <b>Save first</b> or <b>Replace</b>. Nothing is asked when there is nothing to lose: a blank bowtie, or one unchanged since you opened or saved it.</li>
+<ul><li><b>Start fast:</b> the page opens with a blank bowtie (or the one you were working on). Open the <b>File</b> menu. <b>New from template…</b> opens a ready-made bowtie. <b>Guided builder…</b> walks you through a scenario, where its systems are hosted, and which threats and consequences to include. Both are grouped by category: Cybersecurity, Electric Utility - AMI, Electric Utility - Grid Modernization, Electric Utility - Other, Enterprise Data Platform (data lake, lakehouse and warehouse: exfiltration, misconfiguration, data classification, insider misuse, data integrity, ransomware, privacy and CEII) and Process safety. In the template list, type in <b>Find a template</b> to narrow it by name, top event, hazard, source, category or system (for example <i>head end</i>). In the builder, a title, hazard or top event you typed stays when you change the category.</li><li><b>One bowtie at a time:</b> New, a template, the builder and <b>Open…</b> replace the bowtie on screen (Undo brings it back). If it has changes that are not saved to a file, you are asked first: <b>Cancel</b>, <b>Save first</b> or <b>Replace</b>. Nothing is asked when there is nothing to lose: a blank bowtie, or one unchanged since you opened or saved it.</li>
 <li><b>Your own templates:</b> <b>File ▸ Save as template…</b> saves the diagram as a reusable template. In the Templates list, <b>Connect templates folder…</b> (Chrome and Edge) lists every template in a folder you choose, such as the <code>custom-templates</code> folder in the repo or a shared team folder; <b>Import template files…</b> works in any browser. Built-in templates stay as they are.</li>
 <li><b>Add boxes:</b> use <b>+ Threat</b> and <b>+ Consequence</b> in the toolbar, or the dashed <b>+</b> buttons on the canvas. Select a box and the colored buttons at the top of the panel add a barrier (green), an escalation factor (amber), or another threat (blue) or consequence (red), and move, duplicate or delete it. The panel scrolls back to the top each time you pick a different box.</li>
 <li><b>Edit text:</b> double-click a box, or select it and press <kbd>Enter</kbd>. Every other field (description, likelihood, severity, type, owner, effectiveness, status, apps) is in the side panel.</li>
@@ -5728,7 +5746,7 @@ RS.init({page:'bowtie', openModal, closeModal, toast, current:() => { D.customAp
   const t = m[2] ? TEMPLATES.find(t => t.id === m[2]) : null;
   wantNewScenario = true;
   if (!t) { openTemplates(); return; }
-  if (t.systems && Object.keys(t.systems).length) openBuilder(t.id); else loadDiagram(buildFromSpec(Object.assign({}, t)), t.id);
+  if (t.systems && Object.keys(t.systems).length) openBuilder(t.id); else loadDiagram(buildFromSpec(Object.assign({}, t)), t.id, false, `Started from template: ${t.name}.`);
 })();
 /* ============================== from the tabletop planner ============================== */
 // The planner's "Open in Bowtie" leaves the exercise's bowtie in local storage and opens index.html#open=tabletop.
