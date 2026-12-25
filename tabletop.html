@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MEgyjZxca2WSzfI9W3q7d8f4VhdqlzO+OnVD/aQES6s='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MRQBCSj7v/J8r/asn2RJqm12TpjZ62AhvdzK18vBoCc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tabletop · Risk Studio</title>
 <style>
@@ -923,7 +923,7 @@ const RS = (() => {
   const HELP = `
 <h4>Standalone or end-to-end</h4>
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
-<li>Each page shows one document at a time. In a fresh browser every page opens blank; after that it reopens what you were working on. <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
+<li>Each page shows one document at a time. A new tab opens every page blank; while you work, each page keeps its document in the tab (or, with <b>Keep work in this tab only</b> off, in the browser, and reopens it there). <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
 <li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
@@ -931,17 +931,17 @@ const RS = (() => {
 <li>The purple bar under the header names the scenario and links the three pages in order: <b>1 Bowtie → 2 Decision trees → 3 Tabletop</b>, each with a short summary. A filled number means that page has content.</li>
 <li><b>Decision trees</b> always link the scenario's bowtie. The first time you open them, they are built for you: the set's trees for an end-to-end set, otherwise the starter trees whose root is a threat or consequence in the bowtie, then a barrier starter tree for each barrier in the bowtie that has one, linked to that barrier.</li>
 <li><b>Tabletop</b> always uses the scenario's bowtie and trees. The first time you open it, the exercise is built for you: the set's ready-made exercise, otherwise a draft with objectives, roles, modules, draft injects along the threat path, decision points from the trees and return-to-operations gates. Change the bowtie or trees and the exercise follows; the threat path, barrier play states and decision point links are kept by key.</li>
-<li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor inject, a decision on the vendor connection and a vendor assurance gate; a cloud-hosted one adds a cloud tenant inject.</li>
+<li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor role, a vendor objective and a vendor assurance gate, and where the exercise has a hosting inject, a vendor inject (some exercises also add a decision on the vendor connection); a cloud-hosted one adds a cloud role and, where the exercise has one, a cloud tenant inject; on premises adds an on-premises inject where the exercise has one.</li>
 <li><b>End-to-end sets</b> are marked in the Bowtie page's templates: cybersecurity, AMI, AMI 2.0, grid modernization and data platform scenarios, each with its bowtie, decision trees and a ready-made exercise. <b>Start end-to-end →</b> on a set card starts it as a new scenario; a set with systems to host opens the guided builder first, which says so and starts the scenario with <b>Create bowtie and start scenario</b>.</li></ul>
 <h4>Scenarios</h4>
-<ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
+<ul><li>Switch scenarios with the list in the bar; all pages follow. With <b>Keep work in this tab only</b> off, other open tabs follow too; with it on, each tab keeps its own scenarios.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
 <li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>
 <h4>Which browser</h4>
 <ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
 <h4>Keeping your work in this tab only</h4>
-<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
-<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your settings stay in the browser: display options, view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
+<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display options (what each box shows, the theme) are saved with each document. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your other settings stay in the browser: view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
@@ -1410,7 +1410,7 @@ function snapTrees(raw, label){
       for (const c of arr(n.children, 50)) walk(c, depth + 1);
     };
     walk(t.node, 0);
-    trees.push({key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes});
+    trees.push({key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), rootId:okId(t.rootId), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes});
   }
   return trees.length ? {label:str(label || raw.title, 200) || 'Linked decision trees', list:trees, file:docFile(raw)} : null;
 }
@@ -1420,7 +1420,7 @@ function normTreesSnap(v){
     if (!t || typeof t !== 'object') return null;
     const nodes = arr(t.nodes, 600).map(n => n && typeof n === 'object' ? {id:okId(n.id) || uid(), type:pick({trigger:1, decision:1, action:1, outcome:1}, n.type, 'action'), depth:Math.max(0, Math.min(30, +n.depth || 0)),
       via:pick({then:1, answer:1, fallback:1, parallel:1}, n.via, 'then'), answer:str(n.answer, 80), label:str(n.label, 300), actionKey:okKey(n.actionKey), time:pick(TIME_MIN, n.time), rev:pick(REV_LABEL, n.rev), disr:pick(DISR_LABEL, n.disr), approval:str(n.approval, 20), ...(n.type === 'decision' ? decSnap(n) : {})} : null).filter(Boolean);
-    return {key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes};
+    return {key:okKey(t.key), id:okId(t.id), name:str(t.name, 200) || 'Untitled tree', start:pick({item:1, barrier:1}, t.start, 'item'), rootKey:okKey(t.rootKey), rootId:okId(t.rootId), root:str(t.root, 300), rto:str(t.rto, 60), mtd:str(t.mtd, 60), nodes};
   }).filter(Boolean);
   return list.length ? {label:str(v.label, 200) || 'Linked decision trees', list, file:docFile(v.file)} : null;
 }
@@ -1547,7 +1547,8 @@ function allBarriers(){
   return out.sort((a, c) => (c.path - a.path));
 }
 const barrierByRef = ref => ref ? allBarriers().find(x => refOf(x.b) === ref) || null : null;
-const treeForBarrier = b => b && b.key && X.trees ? X.trees.list.find(t => t.start === 'barrier' && t.rootKey === b.key) || null : null;
+// A barrier from the library is matched by its key; a barrier typed into the bowtie (no key) by its id.
+const treeForBarrier = b => b && (b.key || b.id) && X.trees ? X.trees.list.find(t => t.start === 'barrier' && ((b.key && t.rootKey === b.key) || (!t.rootKey && b.id && t.rootId === b.id))) || null : null;
 const decisionsAbout = ref => allItems().filter(e => e.it.kind === 'decision' && e.it.barrier === ref);
 // Point a decision at a barrier: link the barrier's tree (unless the decision already uses another barrier tree), and fill
 // an empty question and empty options from it.
@@ -1555,7 +1556,8 @@ function aboutBarrier(it, ref){
   const x = barrierByRef(ref); it.barrier = x ? refOf(x.b) : '';
   if (!x) return;
   const t = treeForBarrier(x.b), cur = treeByKey(it.tree.key);
-  if (t && !(cur && cur.start === 'barrier')) it.tree = {key:t.key, nodeId:''};
+  // Start at the tree's first decision, so the guide prints that step's criteria, evidence and approver.
+  if (t && !(cur && cur.start === 'barrier')) { const d = t.nodes.find(n => n.type === 'decision'); it.tree = {key:t.key, nodeId:d ? d.id : ''}; }
   if (!it.question) it.question = `Use ${x.b.label} now?`;
   if (t && !it.options.length && it.tree.key === t.key) optsFromTree(it);
 }
@@ -1682,7 +1684,7 @@ function scenarioHTML(){
   let h = `<div class="card2"><h2>Bowtie<span class="r">${e2e ? '<a class="btn mini primary" href="index.html">Open the Bowtie page</a>' : (b && (b.template || b.file) ? btn('bt-open', 'Open in Bowtie', '', 'mini primary') : '') + btn('bt-store', 'Use the bowtie open on the Bowtie page') + btn('bt-file', 'Link a bowtie file…') + (b ? btn('bt-unlink', 'Unlink') : '')}</span></h2>` +
     (e2e ? `<div class="wsnote"><b>End-to-end:</b> this exercise belongs to the scenario <b>${esc((RS.active() || {}).name || '')}</b> and always uses its bowtie. Change the bowtie on the Bowtie page; the threat path and barrier play states here are kept by key.</div>` : '') +
     (b ? `<div><b>${esc(b.label)}</b></div><div class="hint">Hazard: ${esc(b.hazard || '—')} · Top event: <b>${esc(b.topEvent || '—')}</b> · ${b.threats.length} threats, ${b.consequences.length} consequences. A copy is kept in this exercise; the bowtie file is never changed.</div>`
-      : `<p class="hint">No bowtie linked. Open one on the Bowtie page (File ▸ Templates has "MDMS compromise: bulk remote disconnects") and press <b>Use the bowtie open on the Bowtie page</b>, or link a saved bowtie file.</p>`) + `</div>`;
+      : `<p class="hint">No bowtie linked. Open one on the Bowtie page (File ▸ New from template… has "MDMS compromise: bulk remote disconnects") and press <b>Use the bowtie open on the Bowtie page</b>, or link a saved bowtie file.</p>`) + `</div>`;
   if (b) {
     const row = (r, g) => `<label class="ck" style="display:flex"><input type="checkbox" data-pathsel="${g}" data-v="${esc(refOf(r))}"${X.path[g].includes(refOf(r)) ? ' checked' : ''}${dis()}> ${esc(r.label)}</label>`;
     h += `<div class="card2"><h2>Threat path</h2><div class="pathcol"><div><div class="hint" style="margin-bottom:4px">Threats that start it</div>${b.threats.map(r => row(r, 'threats')).join('') || '<span class="hint">None</span>'}</div>
@@ -3507,7 +3509,9 @@ function optsFromTree(it){
   let opts = [];
   if (dec) { const di = t.nodes.indexOf(dec); for (let j = di + 1; j < t.nodes.length && t.nodes[j].depth > dec.depth; j++) { const n = t.nodes[j]; if (n.depth === dec.depth + 1) { const next = t.nodes[j].type === 'action' ? n : null; opts.push({text:(n.answer || n.label) + ((next || n.type === 'outcome') && n.answer && n.label ? ': ' + n.label : ''), node:next}); } } }
   if (!opts.length) opts = ex.filter(n => n.type === 'action').slice(0, 6).map(n => ({text:n.label, node:n}));
-  for (const o of opts.slice(0, 8)) { const op = mkOption(o.text); if (o.node) { op.nodeId = o.node.id; op.actionKey = o.node.actionKey; } it.options.push(op); }
+  // Options already on the decision point (same text) are not added again, so clicking twice adds nothing.
+  const have = new Set(it.options.map(o => String(o.text || '').trim().toLowerCase()));
+  for (const o of opts.slice(0, 8)) { if (have.has(String(o.text || '').trim().toLowerCase())) continue; const op = mkOption(o.text); if (o.node) { op.nodeId = o.node.id; op.actionKey = o.node.actionKey; } it.options.push(op); }
 }
 function doAct(act, a){
   const mi = +a;
@@ -3700,7 +3704,7 @@ const HELP = {
 <li><b>Scenario</b>: link a bowtie (the one open on the Bowtie page, or a saved file), tick the threats and consequences to play, and set each barrier on the path to <i>holds</i>, <i>degraded</i>, <i>fails</i> or <i>let players decide</i>. <b>Draft injects from the path</b> writes a first set of injects you then reword. <b>Open in Bowtie</b> shows the exercise's bowtie there; the Bowtie page asks before it replaces a different bowtie (Cancel, Save first or Replace). Linking a bowtie about a different top event also asks first. The ground truth is for the facilitator only and never goes into player outputs.</li>
 <li><b>Timeline</b>: modules of injects with an exercise time (T+0:20, or D2 T+3:00 for day 2), discussion questions, decision points and <b>branches</b>. A branch forks on a decision, or on a recovery target passing ("if HES is not restored by its MTD, play the escalation track"). The drawing shows every item on one clock with a dashed line at each RTO and MTD.</li>
 <li><b>Decision points</b>: link decision trees, then give each decision point its tree and starting node (<b>Open tree ↗</b> shows that tree, at that step, on the Decision trees page; <b>Open in Decision trees</b> shows all the linked trees there. If that page has other trees open with changes not saved to a file, it asks first: Cancel, Save first or Replace. <b>Use the trees open in Decision trees</b> goes the other way and asks before it swaps in different trees), the recovery targets that bear on it (with the time left at that moment) and its options. An option can name the tree action it stands for, and warns when that action's time to implement would pass a target. An option can lead to a branch track.</li>
-<li><b>Decisions about a barrier</b>: in Scenario, a barrier on the path left for players to decide has <b>+ Decision point</b>; in Decision points, <b>About a barrier</b> does the same. When a decision tree starts from that barrier (on the Decision trees page: <b>Starts from</b> a barrier), it is linked and fills the question and options. The decision point shows the barrier's implementation status and how it plays, and the facilitator guide names it. Checks flag a barrier tree that no decision point uses.</li>
+<li><b>Decisions about a barrier</b>: in Scenario, a barrier on the path left for players to decide has <b>+ Decision point</b>; in Decision points, <b>About a barrier</b> does the same. When a decision tree starts from that barrier (on the Decision trees page: <b>Starts from</b> a barrier), it is linked and fills the question and options. It starts at the tree's first decision, so the facilitator guide shows that step's criteria, evidence and approver. A tree for a barrier from the library is found by the barrier's key, and a tree for a barrier you typed in yourself by the barrier itself. The decision point shows the barrier's implementation status and how it plays, and the facilitator guide names it. Checks flag a barrier on the threat path, left for players to decide, that has a tree but no decision point about it, and a decision about a barrier that is no longer in the bowtie.</li>
 <li><b>Return to operations</b>: stages with steps (owner, prerequisite, how you know it worked, rollback) and a <b>gate</b> between stages: entry criteria, who approves, what happens if it fails. The <b>re-enable ladder</b> brings back functions switched off during containment one rung at a time.</li>
 <li><b>Evaluation</b>: what "performed" looks like for each objective, where the evidence comes from, timing milestones, and when the after-action report and improvement plan are due.</li>
 <li><b>Outputs</b>: the package. See Present.</li></ol>

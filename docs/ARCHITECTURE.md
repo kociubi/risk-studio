@@ -20,7 +20,7 @@ flowchart LR
   end
   subgraph Browser["User's browser"]
     LS[("localStorage<br/>autosave + settings")]
-    IDB[("IndexedDB<br/>templates folder handle,<br/>saved templates")]
+    IDB[("IndexedDB<br/>templates folder handle")]
     FS[("Files on disk<br/>.json, .svg, .png,<br/>.xlsx, .pptx, PDF")]
   end
   IDX <--> LS
@@ -236,7 +236,7 @@ flowchart TB
   subgraph Templates["Custom templates (makeTemplateStore)"]
     Q2{"showDirectoryPicker?"}
     Q2 -- yes --> DIR["Connected templates folder<br/>(handle kept in IndexedDB)"]
-    Q2 -- no --> IDB[("Templates saved in IndexedDB")]
+    Q2 -- no --> TST[("Templates saved through RS.store<br/>(this tab with tab-only storage on,<br/>otherwise localStorage)")]
   end
   P --> FileLink
 ```

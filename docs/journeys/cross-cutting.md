@@ -65,7 +65,7 @@ Back to [all journeys](README.md).
 **Risk profiler · Works** · Tests: `blank_new_tab`
 
 1. A new browser tab opens every page blank, even when an earlier session left a draft.
-2. **File ▸ Restore last session** brings that draft back (asking first if the page has unsaved changes).
+2. With **Keep work in this tab only** turned off, and in standalone mode, **File ▸ Restore last session** brings that draft back (asking first if the page has unsaved changes). With it on (the default), the menu item doesn't show: a tab's work stays in that tab, so save to a file before closing it.
 
 **Result:** last session's work back after opening a new tab.
 
@@ -100,14 +100,12 @@ Back to [all journeys](README.md).
 
 ## X11 Recover when work seems to vanish
 
-**Risk profiler · Partly** · Tests: `nav_storage_recovery`, `blank_new_tab`
+**Risk profiler · Works** · Tests: `nav_storage_recovery`, `blank_new_tab`
 
-1. If a page opens onto an empty browser storage in a tab that has used Risk Studio, it reloads itself (up to three times) to show the work.
-2. If a page switch opened a new tab (for example with Ctrl+click), use **File ▸ Restore last session**.
+1. If a page opens onto an empty browser storage in a tab that has used Risk Studio, it reloads itself (up to three times) to show the work. The first page of a tab reloads once to check an empty storage, so its work reaches the next page.
+2. If a page switch opened a new tab (for example with Ctrl+click), go back to the first tab: with **Keep work in this tab only** on, the new tab starts empty. With it off, **File ▸ Restore last session** in the new tab brings the draft back.
 
 **Result:** work that seemed lost shows again.
-
-**Gap:** on the first page of a brand-new browser profile opened from disk, work can still be lost when moving between pages.
 
 ## X12 Share work with a colleague
 

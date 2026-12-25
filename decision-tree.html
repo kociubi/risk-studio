@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mkTFZU9ZdIj75z7CLhITpxC1rQj08NDyz7zKWx8dmCQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5u/1Y4gMuTJZUWNWBxYCnjmhMZ1z64D4NYW8Igu2Lvk='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -868,7 +868,7 @@ const RS = (() => {
   const HELP = `
 <h4>Standalone or end-to-end</h4>
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
-<li>Each page shows one document at a time. In a fresh browser every page opens blank; after that it reopens what you were working on. <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
+<li>Each page shows one document at a time. A new tab opens every page blank; while you work, each page keeps its document in the tab (or, with <b>Keep work in this tab only</b> off, in the browser, and reopens it there). <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
 <li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
@@ -876,17 +876,17 @@ const RS = (() => {
 <li>The purple bar under the header names the scenario and links the three pages in order: <b>1 Bowtie → 2 Decision trees → 3 Tabletop</b>, each with a short summary. A filled number means that page has content.</li>
 <li><b>Decision trees</b> always link the scenario's bowtie. The first time you open them, they are built for you: the set's trees for an end-to-end set, otherwise the starter trees whose root is a threat or consequence in the bowtie, then a barrier starter tree for each barrier in the bowtie that has one, linked to that barrier.</li>
 <li><b>Tabletop</b> always uses the scenario's bowtie and trees. The first time you open it, the exercise is built for you: the set's ready-made exercise, otherwise a draft with objectives, roles, modules, draft injects along the threat path, decision points from the trees and return-to-operations gates. Change the bowtie or trees and the exercise follows; the threat path, barrier play states and decision point links are kept by key.</li>
-<li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor inject, a decision on the vendor connection and a vendor assurance gate; a cloud-hosted one adds a cloud tenant inject.</li>
+<li>Where the bowtie says systems are hosted (from the guided builder) shapes the exercise: a vendor-hosted system adds a vendor role, a vendor objective and a vendor assurance gate, and where the exercise has a hosting inject, a vendor inject (some exercises also add a decision on the vendor connection); a cloud-hosted one adds a cloud role and, where the exercise has one, a cloud tenant inject; on premises adds an on-premises inject where the exercise has one.</li>
 <li><b>End-to-end sets</b> are marked in the Bowtie page's templates: cybersecurity, AMI, AMI 2.0, grid modernization and data platform scenarios, each with its bowtie, decision trees and a ready-made exercise. <b>Start end-to-end →</b> on a set card starts it as a new scenario; a set with systems to host opens the guided builder first, which says so and starts the scenario with <b>Create bowtie and start scenario</b>.</li></ul>
 <h4>Scenarios</h4>
-<ul><li>Switch scenarios with the list in the bar; all pages follow, including other open tabs.</li>
+<ul><li>Switch scenarios with the list in the bar; all pages follow. With <b>Keep work in this tab only</b> off, other open tabs follow too; with it on, each tab keeps its own scenarios.</li>
 <li><b>Scenario ▾</b> also has Rename, <b>Save scenario file…</b> (one <code>.scenario.json</code> file with all three documents), <b>Open scenario file…</b>, Delete and Switch to standalone. Each page's own File menu still saves just that page's document.</li>
 <li>Scenarios live in this browser's storage. Save scenario files to keep or share them.</li></ul>
 <h4>Which browser</h4>
 <ul><li><b>Use Chrome or Edge.</b> Some features need them: saving straight back to the file you opened, <b>Save As…</b>, auto-save, and a connected templates folder. Other browsers, such as Firefox and Safari, download a copy each time you save instead.</li></ul>
 <h4>Keeping your work in this tab only</h4>
-<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display settings stay in the browser. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
-<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your settings stay in the browser: display options, view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
+<ul><li>Chrome and Edge give every page opened from disk one shared storage, so another HTML file you open in the same browser could read what Risk Studio keeps there. So by default (<b>File ▸ Keep work in this tab only</b>), Risk Studio keeps your diagrams, trees, exercises, scenarios, owners, custom apps and AI draft notes in this browser tab instead, where other tabs and pages can't read them. Display options (what each box shows, the theme) are saved with each document. If this browser already holds work from an earlier version, Risk Studio asks once whether to move it into the tab. To keep work in the browser's storage as before, turn the setting off in <b>File ▸ Settings…</b>.</li>
+<li>The Bowtie, Decision trees and Tabletop pages still share your work while you move between them in that tab. A new tab starts empty, so stay in one tab, or save to a file and open it in the other tab. Your other settings stay in the browser: view choices, auto-save, and the Bowtie page's owners, custom applications and hosting choices. So owner names stay in this browser after the tab closes, until you use <b>Clear data from this browser…</b>.</li>
 <li><b>When you close the tab, the work in it is gone</b> unless you saved it to a file (for scenarios, <b>Scenario ▾ ▸ Save scenario file…</b>). The page asks before the tab closes when a document has changes that aren't saved to a file. Turning the setting off moves the tab's work back into the browser's storage.</li>
 <li>It is not encryption: anyone using your computer while the tab is open can see your work, and it does not protect against malware.</li></ul>
 <h4>Settings</h4>
@@ -2126,7 +2126,7 @@ function addTemplate(d, tpl, bkey = '', bid = ''){
   return t;
 }
 // What a starter tree starts from, for the template list and search: "Barrier: …", "Threat: …" or "Consequence: …".
-const tplStartText = t => t.start === 'barrier' ? 'Barrier: ' + (own(BT.barriers, t.rootKey) ? BT.barriers[t.rootKey] : t.rootKey) : (t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + t.root;
+const tplStartText = t => t.start === 'barrier' ? 'Barrier: ' + (own(BT.barriers, t.rootKey) ? BT.barriers[t.rootKey] : t.rootKey) : (t.side === 'prevention' ? 'Threat: ' : 'Consequence: ') + (t.root || (own(t.side === 'prevention' ? BT.threats : BT.cons, t.rootKey) ? (t.side === 'prevention' ? BT.threats : BT.cons)[t.rootKey] : t.rootKey || ''));
 // The Bowtie barrier keys a barrier starter tree fits (its own first, then the others it lists).
 const tplBarrierKeys = tpl => tpl && tpl.start === 'barrier' ? [tpl.rootKey, ...(tpl.keys || [])].filter(k => own(BT.barriers, k)) : [];
 // The barrier starter tree for a barrier key, if the library has one.
@@ -3040,7 +3040,7 @@ const HELP = {
 <li><b>Right-click</b> a step (long press on a touch screen, or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected step) for a quick menu: an action's disruption, approval level, phase, time and reversibility, plus add, move, duplicate, delete and edit text.</li>
 <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>\\</kbd> show or hide the panel · <kbd>?</kbd> this help</li></ul>
 <h4>Tips</h4>
-<ul><li>Use Chrome or Edge: other browsers can't save back to a file or auto-save. Your work is kept in this browser tab as you edit (<b>Keep work in this tab only</b>, on by default), so <b>save to a file before you close the tab</b>, and a new browser tab always opens blank. <b>File ▸ Restore last session</b> brings the last draft back. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched. To keep work in the browser's storage after the tab closes, turn off <b>Keep work in this tab only</b> in <b>File ▸ Settings…</b> (more in the <b>Standalone and end-to-end scenarios</b> Help tab).</li>
+<ul><li>Use Chrome or Edge: other browsers can't save back to a file or auto-save. Your work is kept in this browser tab as you edit (<b>Keep work in this tab only</b>, on by default), so <b>save to a file before you close the tab</b>, and a new browser tab always opens blank. With <b>Keep work in this tab only</b> turned off, <b>File ▸ Restore last session</b> (standalone mode) brings back the draft this page held last time in this browser. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched. To keep work in the browser's storage after the tab closes, turn off <b>Keep work in this tab only</b> in <b>File ▸ Settings…</b> (more in the <b>Standalone and end-to-end scenarios</b> Help tab).</li>
 <li>The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools. <b>Tabletop</b> plans an exercise from a bowtie and these trees, and links decision points to a tree by its key.</li></ul>
 <h4>Link to the bowtie</h4>
 <ul><li>Each tree starts from a bowtie <b>barrier</b>, <b>threat</b> (prevention) or <b>consequence</b> (mitigation): pick it under <b>Starts from</b> in the tree panel.</li>
@@ -3203,7 +3203,7 @@ function customTplHTML(){
   if (list.length) {
     h += `<div class="cards">`;
     for (const t of list) h += `<div class="card ctpl" data-ctpl="${esc(t.id)}"><b>${esc(t.name)}</b><div class="te">${esc(t.category)}</div>` + (t.desc ? `<div class="meta">${esc(t.desc)}</div>` : '') +
-      `<div class="src">${t.source === 'folder' ? esc(t.file) : 'Saved in this browser'}</div>${t.source === 'browser' ? `<button class="x" data-cdel="${esc(t.id)}" title="Remove this template from the browser">✕</button>` : ''}</div>`;
+      `<div class="src">${t.source === 'folder' ? esc(t.file) : (RS.tabOnly() ? 'Saved in this tab' : 'Saved in this browser')}</div>${t.source === 'browser' ? `<button class="x" data-cdel="${esc(t.id)}" title="Remove this template from the browser">✕</button>` : ''}</div>`;
     h += `</div>`;
   } else h += `<div class="hint" style="margin-bottom:16px">No custom starter trees yet. Build a tree, then use <b>File ▸ Save tree as template…</b>.</div>`;
   return h;
@@ -3229,8 +3229,8 @@ async function customTplClick(e){
 function openSaveTemplate(){
   const t = tree(), st = TPL.status, cats = [...new Set(TEMPLATES.map(t => t.cat))];
   const where = st === 'ok' ? `Saves to the folder <b>${esc(TPL.folder)}</b> as a .json file.`
-    : TPL.canDir() ? `<label class="check"><input type="checkbox" id="stFolder" checked> Save into a templates folder (you choose it next; it is remembered)</label><div class="hint">Untick to keep the template in this browser only.</div>`
-    : `Saved in this browser. Use <b>File ▸ Save As…</b> to also keep a copy as a file you can share.`;
+    : TPL.canDir() ? `<label class="check"><input type="checkbox" id="stFolder" checked> Save into a templates folder (you choose it next; it is remembered)</label><div class="hint">Untick to keep the template in this ${RS.tabOnly() ? 'tab only (it goes when the tab closes, as Keep work in this tab only is on)' : 'browser only'}.</div>`
+    : RS.tabOnly() ? `Saved in this tab only: it goes when the tab closes, because <b>Keep work in this tab only</b> is on. Connect a templates folder, or use <b>File ▸ Save As…</b>, to keep a copy as a file.` : `Saved in this browser. Use <b>File ▸ Save As…</b> to also keep a copy as a file you can share.`;
   openModal('Save tree as template', `<div class="hint">Saves the tree shown (“${esc(t.name)}”) with the library actions it uses.</div><label class="f">Template name</label><input id="stName" maxlength="120" value="${esc(t.name)}">
     <label class="f">Category</label><input id="stCat" maxlength="80" list="stCats" value="Custom"><datalist id="stCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <label class="f">Description (optional)</label><textarea id="stDesc" rows="3" maxlength="600"></textarea><div class="hint" style="margin-top:10px">${where}</div>`,
@@ -3517,8 +3517,8 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && $('#walk').hidden) { e.preventDefault(); GS.open(); return; }
   if (!$('#walk').hidden) { if (e.key === 'Escape') closeWalk(); return; }
   if (e.key === '\\') { togglePanel(); return; }
-  if (mode === 'table') { if (editing && mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } return; }
-  if (mode === 'view') { if (e.key === 'Escape') select(null); else if (e.key === 'f' || e.key === 'F') fit(); return; }
+  if (mode === 'table') { if (editing && mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (editing && mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); } return; }
+  if (mode === 'view') { if (e.key === 'Escape') select(null); else if (e.key === 'f' || e.key === 'F') fit(); else if (!mod && (e.key === '+' || e.key === '=')) zoomAt(1.2); else if (!mod && e.key === '-') zoomAt(1/1.2); return; }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   const f = findNode(sel);

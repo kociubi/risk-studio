@@ -53,7 +53,7 @@ Back to [all journeys](README.md).
 
 1. On the Decision trees page, select an action step.
 2. **+ Link a barrier…** opens a picker: **This threat** (or consequence) shows the barriers on the tree's own row of the linked bowtie, **Linked bowtie** shows all of its barriers, **Library** lists the Bowtie library by category. Search narrows any of them.
-3. Remove a link with its ✕.
+3. Remove a link with its ×.
 
 **Result:** the action lists the barriers it supports, in every tree that uses it.
 
@@ -80,7 +80,7 @@ Back to [all journeys](README.md).
 **Risk profiler · Partly** · Tests: `ai_draft`
 
 1. On the Decision trees page, link the bowtie (L2).
-2. **File ▸ Draft a tree with AI…**, pick the side and the threat or consequence the tree starts from, and describe the situation.
+2. **File ▸ Draft a tree with AI…**, pick the bowtie side and the incident type, and describe the situation. The prompt lists the linked bowtie's threats or consequences, and the AI picks the one the tree starts from.
 3. Paste the AI's answer back and **Add tree**.
 
 **Result:** a drafted tree already linked to the bowtie item.
@@ -161,8 +161,8 @@ A barrier's plain success or failure is not a decision tree: it is an outcome at
 **Risk profiler · Works** · Tests: `tabletop_barrier_decisions`, `tree_criteria`
 
 1. In the tabletop's **Scenario** step, a barrier on the threat path set to **let players decide** shows whether it has a decision tree and offers **+ Decision point**. In **Decision points**, **About a barrier** does the same for any barrier in the bowtie.
-2. The barrier's tree (a tree that starts from it, matched by key) is linked, and the question ("Use … now?") and options are filled from it. The decision point shows the barrier's implementation status and how it plays.
-3. The facilitator guide and participant handout name the barrier, with its status and how it plays, and the linked decision step's criteria, evidence needed and approver; the facilitator guide also includes the tree excerpt. Checks flag a barrier tree that no decision point uses.
+2. The barrier's tree (a tree that starts from it, matched by the barrier's key, or by the barrier itself for one typed into the bowtie) is linked, starting at its first decision, and the question ("Use … now?") and options are filled from it. The decision point shows the barrier's implementation status and how it plays.
+3. The facilitator guide names the barrier, with its status and how it plays, the linked decision step's criteria, evidence needed and approver, and the tree excerpt. The participant handout has no decision points. Checks flag a barrier on the threat path, left for players to decide, that has a tree but no decision point about it, and a decision about a barrier that is no longer in the bowtie.
 
 **Result:** the exercise tests the decision process that would really be used.
 
