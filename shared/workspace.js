@@ -41,13 +41,20 @@ const RS = (() => {
   // that page saves is lost; one reload shows the real storage again. So a tab that has seen Risk Studio's storage remembers
   // that in sessionStorage and keeps a marker in localStorage (both riskstudio.ls); a page that then finds the marker missing
   // reloads itself (at most 3 times; after that the storage really was emptied, for example from another tab, and the page
-  // opens as it is).
-  const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry';
+  // opens as it is). The first page in a tab can't tell a blank, separate storage from a new browser, so when it finds the
+  // storage completely empty it reloads once to check (riskstudio.lsProbe): if it is still empty, it really is (a new
+  // browser profile, or after Clear data) and the page marks the tab as seen; otherwise the reload showed the real storage.
+  // Without that check, what the person did on that first page went into the separate storage and was lost.
+  const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry', PROBE = 'riskstudio.lsProbe';
   const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
   const reloading = (() => {
     try {
       if (localStorage.getItem(SEEN) === '1') { sessionStorage.removeItem(RETRY); sessionStorage.setItem(SEEN, '1'); return false; }
-      if (sessionStorage.getItem(SEEN) !== '1') { if (localStorage.length > 0) seen(); return false; }  // first page in this tab
+      if (sessionStorage.getItem(SEEN) !== '1') {   // first page in this tab
+        if (localStorage.length > 0) { sessionStorage.removeItem(PROBE); seen(); return false; }
+        if (sessionStorage.getItem(PROBE) !== '1') { sessionStorage.setItem(PROBE, '1'); location.reload(); return true; }
+        sessionStorage.removeItem(PROBE); seen(); return false;   // still empty after one check: it really is
+      }
       const n = +sessionStorage.getItem(RETRY) || 0;
       if (n >= 3) { sessionStorage.removeItem(RETRY); sessionStorage.removeItem(SEEN); return false; }
       sessionStorage.setItem(RETRY, String(n + 1));
@@ -453,7 +460,7 @@ const RS = (() => {
   }
   // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
   // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
-  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, PROBE, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
   function setTabOnly(on){
     on = !!on; if (on === tabOnly()) { try { if (localStorage.getItem(STORE_KEY) == null) localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) {} return true; }
     const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
