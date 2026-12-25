@@ -45,7 +45,7 @@ Back to [all journeys](README.md).
 
 **Risk profiler · Works** · Tests: `ai_draft`, `ai_edition`
 
-1. **File ▸ Draft a tree with AI…**, describe the situation and pick the bowtie side (prevention from a threat, mitigation from a consequence). With a bowtie linked, pick the item the tree starts from.
+1. **File ▸ Draft a tree with AI…**, describe the situation and pick the bowtie side (prevention from a threat, mitigation from a consequence). With a bowtie linked, the prompt lists its threats or consequences (otherwise the library's) and the AI picks the one the tree starts from.
 2. Copy the prompt to your AI, paste the whole answer back and click **Add tree**.
 
 **Result:** a new tree in the open file; starter actions it names are reused from the library. Undo removes it. In the AI edition, **Ask Claude** does the same.
