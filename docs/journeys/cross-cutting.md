@@ -185,3 +185,18 @@ Back to [all journeys](README.md).
 3. The page reloads to apply it. Display options for another page apply the next time that page opens; turning Keep work in this tab only on or off still asks its own question.
 
 **Result:** the same setup as on the computer or team the file came from. A file that isn't a Risk Studio settings file, or is over 1 MB, is refused, and anything that isn't a known setting with an allowed value is ignored.
+
+## X20 Start with a team settings file automatically
+
+**Risk profiler, Risk stakeholder · Target** · Tests: none
+
+**Today:** settings come from a file only when someone uses **Load settings from a file…** (X19) on each browser.
+
+**Intended flow:**
+
+1. Put a settings file (for example `settings.json`) in the same folder as the pages.
+2. When a page first loads in a browser with no settings of its own, it finds the file and applies it, with the same checks as X19; with no file, it uses the defaults.
+
+**Result:** a team copy of Risk Studio starts with the team's owners, applications, hosting choices and display options.
+
+**To check before building:** a page opened from disk may not be allowed to read a file next to it, while a hosted copy can; the improvements phase confirms what works in each case.

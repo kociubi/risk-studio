@@ -183,3 +183,16 @@ Back to [all journeys](README.md).
 2. Turn improvement items into bowtie changes (a barrier's status, effectiveness or owner) and tree changes (criteria, approvers).
 
 **Result:** the risk picture improves after each exercise.
+
+## T19 See and export barrier implementation status for the threat path
+
+**Risk profiler, Risk stakeholder · Target** · Tests: none
+
+**Today:** the exercise keeps each linked barrier's implementation status from the bowtie, but no list or output shows it next to the threat path.
+
+**Intended flow:**
+
+1. In **Scenario**, the threat path lists each barrier on it with its implementation status (implemented, in progress, planned, not implemented) next to its play setting.
+2. In **Present**, export the list as its own document, or as a section of the facilitator guide.
+
+**Result:** the facilitator and players see which barriers on the path are really in place before deciding how each one plays.
