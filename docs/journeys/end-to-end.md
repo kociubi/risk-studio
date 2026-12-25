@@ -8,14 +8,17 @@ Back to [all journeys](README.md).
 
 ## E1 Start from an end-to-end set
 
-**Risk profiler · Works** · Tests: `e2e_sets`, `e2e_mode`
+**Risk profiler · Works** · Tests: `e2e_set_start`, `e2e_sets`, `e2e_mode`
 
 1. On the Bowtie page, **File ▸ New from template…** and pick a card marked **End-to-end set**, then **Start end-to-end →**. (A set card on the Tabletop page's starter exercises does the same.)
+   A set whose template has systems to host opens the guided builder titled **Guided builder: new scenario**, which says a new scenario starts (and, from standalone, that end-to-end mode turns on); **Create bowtie and start scenario** starts it.
 2. **1 Bowtie:** the set's bowtie.
-3. **2 Decision trees:** on first visit, the set's trees, linked to the bowtie.
+3. **2 Decision trees:** on first visit, the set's trees, linked to the bowtie, opening on the first one.
 4. **3 Tabletop:** on first visit, the set's ready-made exercise, tailored to where the bowtie says systems are hosted.
 
 **Result:** a complete scenario across the three pages in a few clicks.
+
+**Gap:** the sets' trees all start from a threat or a consequence; none starts from a barrier yet, the main starting point in the target model.
 
 ## E2 Start a new scenario from any bowtie
 
