@@ -7,7 +7,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1600,'height':1000})
         errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
+        pg.on('console', lambda m: m.type=='error' and not m.location.get('url', '').endswith('/settings.json') and errs.append(m.text))   # a missing settings.json is a normal 404
         await pg.goto(APP_URL); await pg.wait_for_timeout(300)
         await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(300)
         # build backhaul scenario via builder

@@ -7,7 +7,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1600,'height':1000}, accept_downloads=True)
         errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
+        pg.on('console', lambda m: m.type=='error' and not m.location.get('url', '').endswith('/settings.json') and errs.append(m.text))   # a missing settings.json is a normal 404
         await pg.goto(APP_URL); await pg.wait_for_timeout(400)
         await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(300)
         print('raw keys:', await pg.evaluate("TEMPLATES.flatMap(t=>{const d=buildFromSpec(Object.assign({},t));const out=[];for(const r of [...d.threats,...d.consequences]){if(/^[a-z0-9_]+$/.test(r.label))out.push(t.id+':'+r.label);for(const b of r.barriers){if(/^[a-z0-9_]+$/.test(b.label))out.push(t.id+':'+b.label)}}return out})"))

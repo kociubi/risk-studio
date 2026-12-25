@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gfgl83bOb0SnoK8Se/hBZIAcmCf4YBNroWuGv8JrIds='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPDtJ1AC8GneJGnSxQpPWXZatFF8+MIpX0vXbyg4l7E='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -775,6 +775,7 @@ const RS = (() => {
     const tb = document.getElementById('fTabOnly');
     if (tb) { tb.checked = tabOnly(); tb.addEventListener('change', () => chooseTabOnly(tb.checked)); }
     askToMove();
+    autoSettings();
     document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href]'); if (a && Object.values(PAGES).includes((a.getAttribute('href') || '').split(/[?#]/)[0])) markInternal(); }, true);
     window.addEventListener('beforeunload', ev => {
       if (!tabOnly() || Date.now() - internal < 5000 || !unsavedAnywhere()) return;
@@ -839,7 +840,8 @@ const RS = (() => {
 <ul><li><b>File ▸ Settings…</b> puts this page's display options (what each box shows, the theme), auto-save, <b>Keep work in this tab only</b> and <b>Clear data from this browser…</b> in one dialog. Changes apply at once and Undo takes them back. The same display options are also in the side panel's <b>Show</b> section when nothing is selected.</li>
 <li><b>File ▸ About Risk Studio…</b> shows the version (semantic versioning, <code>MAJOR.MINOR.PATCH</code>), the copyright, and links to the source code and the license. Files you save also record the app version that wrote them (<code>appVersion</code>), next to their own format number. Older files without it still open.</li>
 <li><b>Save settings to a file…</b> writes one file (<code>risk-studio.settings.json</code>) with your settings for all three pages: the display options of the bowtie and the decision trees, auto-save, the view each page remembers (Diagram, Table or Present, the side panel, open sections, table options), whether descriptions open on Edit or Preview, <b>Keep work in this tab only</b>, and the Bowtie page's lists: your owners, your custom applications and the hosting choices from the guided builder. It holds none of your documents.</li>
-<li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. When the file has owners, custom applications or hosting choices, choose <b>Add to my lists</b> (keeps yours and adds the file's; for the same application or system, the file's wins) or <b>Replace my lists</b> (uses only the file's, for each list the file has). Owners and applications used in the bowtie you have open stay either way. The lists take effect the next time the Bowtie page opens. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li></ul>
+<li><b>Load settings from a file…</b>, on any page, says what the file will change and asks first, then reloads the page to apply it. Display options for another page are applied to the document open there the next time you open that page. Turning <b>Keep work in this tab only</b> on or off still asks its own question. When the file has owners, custom applications or hosting choices, choose <b>Add to my lists</b> (keeps yours and adds the file's; for the same application or system, the file's wins) or <b>Replace my lists</b> (uses only the file's, for each list the file has). Owners and applications used in the bowtie you have open stay either way. The lists take effect the next time the Bowtie page opens. A file that isn't a Risk Studio settings file, or is larger than 1 MB, is refused, and anything in it that isn't a known setting with an allowed value is ignored.</li>
+<li><b>A settings file next to the app:</b> when Risk Studio is served from a web server (GitHub Pages or any other), put a settings file named <code>settings.json</code> in the same folder as the pages (save one with <b>Save settings to a file…</b> and rename it). The first page you open in a tab reads it and uses it for anything you haven't set in this browser: view choices, auto-save, display options for a page with no document yet, and any owners, custom applications or hosting choices list you've never saved here. Your own changes always win, and <b>Keep work in this tab only</b> stays your choice. Pages opened from disk can't read files next to them, so there you still load the file by hand.</li></ul>
 <h4>Opening files</h4>
 <ul><li>Bowtie, decision trees and scenario files can be up to 8 MB, tabletop files up to 20 MB and settings files up to 1 MB. A larger file is refused with a message that gives its size, and the document on screen stays as it was.</li></ul>`;
   // A page opens blank when nothing is saved in this browser. localStorage riskstudio.start = 'sample' opens the samples
@@ -1080,6 +1082,38 @@ const RS = (() => {
     };
     inp.click();
   }
+  // settings.json next to the app (journey X20). Served from a web server (GitHub Pages or any other), a page reads
+  // ./settings.json once per tab, the first time a page opens, and uses it only for what this browser has not set itself:
+  // view choices and auto-save not stored yet, display options for a page with no document yet, and a Bowtie list (owners,
+  // custom applications, hosting choices) never saved here. Keep work in this tab only stays the person's own choice. If
+  // anything applies to the page that is open, it reloads once to use it. A page opened from disk can't read files next to
+  // it (browsers block that), so it skips this. The file is untrusted, like a loaded settings file: the same checks
+  // (readSettings), capped at 1 MB, same origin only (the page's CSP allows connect-src 'self'); a missing file is silent.
+  const AUTO_KEY = 'riskstudio.autoSettings';
+  const prefPage = k => k.startsWith('bowtie-studio.') ? 'bowtie' : k.startsWith('decision-trees.') ? 'trees' : k.startsWith('tabletop.') ? 'tabletop' : 'all';
+  function autoSettings(){
+    if (!/^https?:$/.test(location.protocol) || reloading || typeof fetch !== 'function') return;
+    let state = null; try { state = sessionStorage.getItem(AUTO_KEY); } catch(err) { return; }
+    if (state === 'applied') { try { sessionStorage.setItem(AUTO_KEY, 'done'); } catch(err) {} if (cfg.toast) cfg.toast('Used settings.json from the app\'s folder for the settings you haven\'t set in this browser'); return; }
+    if (state) return;
+    try { sessionStorage.setItem(AUTO_KEY, 'done'); } catch(err) { return; }
+    const say = m => { if (cfg.toast) cfg.toast('settings.json in the app\'s folder was not used: ' + m); };
+    fetch('settings.json', {cache:'no-cache', credentials:'same-origin'})
+      .then(res => (res.ok && new URL(res.url, location.href).origin === location.origin) ? res.text() : null)
+      .then(t => {
+        if (t == null) return;
+        if (t.length > 1024 * 1024) { say('it is over 1 MB'); return; }
+        let v = null; try { v = JSON.parse(t); } catch(err) {}
+        const r = readSettings(v); if (r.msg) { say(r.msg.replace(/^That( settings file)?/, 'it')); return; }
+        let here = false;
+        for (const [k, t2] of r.prefs) if (get(k) == null) { put(k, t2); const pg = prefPage(k); if (pg === 'all' || pg === cfg.page) here = true; }
+        for (const [kind, d] of Object.entries(r.display)) if (get(key(kind)) == null && get(PENDING + kind) == null) { put(PENDING + kind, JSON.stringify(d)); if (kind === cfg.page) here = true; }
+        const lists = {}; for (const [name, v2] of Object.entries(r.lists)) if (get(LISTS[name]) == null) lists[name] = v2;
+        if (Object.keys(lists).length && get(PENDING_LISTS) == null) { put(PENDING_LISTS, JSON.stringify(Object.assign({mode:'add'}, lists))); if (cfg.page === 'bowtie') here = true; }
+        if (here) { try { sessionStorage.setItem(AUTO_KEY, 'applied'); } catch(err) {} reload(); }
+      })
+      .catch(() => {});
+  }
   // File ▸ Settings…: one dialog on every page. o.show is the page's own display options (form fields with data-bind;
   // the Tabletop page has none) and o.onShow(el) applies a change to one of them. Saving and privacy mirror the File menu.
   function openSettings(o){
@@ -1094,7 +1128,7 @@ const RS = (() => {
       `<label class="check"><input type="checkbox" id="setTab"${tabOnly() ? ' checked' : ''}> Keep work in this tab only</label>` +
       `<div class="hint">Other tabs, and other pages you open from disk, can't read your work. It is gone when the tab closes unless you saved it to a file.</div></div>` +
       `<h4 class="sethead">Settings file</h4><div class="setgrp"><div class="setbtns"><button id="setSaveFile">Save settings to a file…</button> <button id="setLoadFile">Load settings from a file…</button></div>` +
-      `<div class="hint setfilehint">Display options, auto-save, view choices, Keep work in this tab only, and your owners, custom applications and hosting choices, for all three pages. Your documents are not included.</div></div>` +
+      `<div class="hint setfilehint">Display options, auto-save, view choices, Keep work in this tab only, and your owners, custom applications and hosting choices, for all three pages. Your documents are not included.</div><div class="hint">On a web server such as GitHub Pages, a settings file named <code>settings.json</code> in the app's folder is used automatically for anything you haven't set in this browser.</div></div>` +
       (clear ? `<h4 class="sethead">Data in this browser</h4><div class="setgrp"><button id="setClear">Clear data from this browser…</button></div>` : ''),
       '<button class="primary" id="setDone">Done</button>');
     const body = document.getElementById('mBody');

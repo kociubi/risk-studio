@@ -188,15 +188,12 @@ Back to [all journeys](README.md).
 
 ## X20 Start with a team settings file automatically
 
-**Risk profiler, Risk stakeholder · Target** · Tests: none
+**Risk profiler, Risk stakeholder · Partly** · Tests: `settings_autoload`
 
-**Today:** settings come from a file only when someone uses **Load settings from a file…** (X19) on each browser.
+1. Save a settings file (X18), rename it `settings.json` and put it in the same folder as the pages on the web server (for example the GitHub Pages repository).
+2. The first page someone opens in a tab reads it and uses it for anything that browser hasn't set itself: view choices, auto-save, display options for a page with no document yet, and any owners, custom applications or hosting choices list never saved there. If any of it applies to the open page, the page reloads once and says it used the file.
+3. With no file, nothing happens. A file that isn't a usable settings file is not used, and the page says why.
 
-**Intended flow:**
+**Result:** a team copy of Risk Studio starts with the team's owners, applications, hosting choices and display options, and each person's own changes still win.
 
-1. Put a settings file (for example `settings.json`) in the same folder as the pages.
-2. When a page first loads in a browser with no settings of its own, it finds the file and applies it, with the same checks as X19; with no file, it uses the defaults.
-
-**Result:** a team copy of Risk Studio starts with the team's owners, applications, hosting choices and display options.
-
-**To check before building:** a page opened from disk may not be allowed to read a file next to it, while a hosted copy can; the improvements phase confirms what works in each case.
+**Partly:** pages opened from disk can't read a file next to them (browsers block it), so there the file is still loaded by hand (X19). **Keep work in this tab only** is never set from the file; it stays each person's choice.

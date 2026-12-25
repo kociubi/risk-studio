@@ -5,7 +5,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**CHROME)
         pg = await b.new_page(viewport={'width':1600,'height':1000}); errs=[]
-        pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
+        pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' and not m.location.get('url', '').endswith('/settings.json') else None)   # a missing settings.json is a normal 404
         await pg.goto(APP_URL); await pg.wait_for_timeout(400)
         await pg.click('#modeSeg [data-mode=table]'); await pg.wait_for_timeout(300)
         info = await pg.evaluate("() => [document.querySelectorAll('#tbl tbody tr').length, [...document.querySelectorAll('#tbl thead tr:nth-child(2) th')].map(t=>t.textContent).join('|')]")

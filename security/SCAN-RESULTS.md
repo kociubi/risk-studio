@@ -28,7 +28,7 @@ All 28 tests pass, including these security tests:
 
 ## 3. Manual review
 
-- **No network access:** the page's Content Security Policy is `default-src 'none'` with `connect-src 'none'`, so the app cannot send diagram data anywhere, even if a script were injected. Links in descriptions open only when clicked.
+- **No network access:** the page's Content Security Policy is `default-src 'none'` with `connect-src 'self'` (since the settings auto-load, journey X20), so the app cannot reach any other site, even if a script were injected. Its only request is a read of `settings.json` from its own folder when served from a web server. Links in descriptions open only when clicked.
 - **No third-party code:** the app is one HTML file with no libraries, CDNs, fonts, trackers or analytics.
 - **Data stays local:** diagrams live in the browser's local storage and in JSON files the user saves. Nothing is uploaded.
 - **Opening files:** every field is type-checked, length-limited and whitelisted (ids, settings, categories, likelihood, severity, effectiveness, status, hosting, apps) before use.

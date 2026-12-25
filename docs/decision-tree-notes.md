@@ -113,7 +113,7 @@ python3 tests/run_all.py dtree_basics dtree_link dtree_security   # just the dec
 
 - Bowtie IDs come from `uid()` and are random on every load, even for templates. Cross-file links must use the stable `key`, with `id` only as a hint for a specific saved diagram.
 - Never insert file or user text as HTML without `esc()` or the `md()` renderer; the security tests will catch it.
-- The page has a strict Content Security Policy (`default-src 'none'`, `connect-src 'none'`). Anything that needs the network will silently fail, by design.
+- The page has a strict Content Security Policy (`default-src 'none'`, `connect-src 'self'`). The one request the page makes is for `settings.json` in its own folder, when it is served from a web server (journey X20); anything else that needs the network silently fails, by design.
 - The browser print preview for the bowtie PDF can show the wrong page orientation; check the saved file, not the preview.
 
 9. **Barrier trees.** A tree's `start` is `item` (it starts from a threat or consequence; `side` says which) or `barrier` (it starts from a barrier, by `rootKey` / `rootId`, and records the decision to use that barrier). The Bowtie page starts one with `decision-tree.html#bnew=1&key=&id=&label=&side=`: if the open file already has a tree for that barrier it is shown, otherwise a first draft is added (situation, criteria met?, the barrier's library action, outcomes), and in standalone mode the bowtie open on the Bowtie page is linked when the file has none. `#root=<key or id>` opens a barrier tree like any other. The Bowtie page reads the stored trees to mark barriers that have one.
