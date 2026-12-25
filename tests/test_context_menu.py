@@ -22,7 +22,7 @@ async def main():
         await pg.goto(APP_URL); await pg.wait_for_timeout(500)
         await pg.evaluate(f"() => {{ setMode('view'); addOwner({EVIL!r}); }}"); await pg.wait_for_timeout(300)
         bid = await pg.evaluate("() => D.threats[0].barriers[0].id")
-        await rclick(pg, bid); assert await pg.evaluate("() => document.querySelector('#ctxmenu').hidden"), 'no menu in View'
+        await rclick(pg, bid); assert not await pg.evaluate("() => document.querySelector('#ctxmenu').hidden"), 'View menu'; await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
         await pg.evaluate("() => setMode('edit')"); await pg.wait_for_timeout(300)
         await rclick(pg, bid); l = await labels(pg); print('barrier menu', l)
         assert l[:4] == ['Implementation status', 'Effectiveness', 'Barrier type', 'Owner'] and 'Delete' in l and 'Move left' in l

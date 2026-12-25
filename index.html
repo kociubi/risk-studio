@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l6+kXnRZUd8nG19PGp/TGUIaxi67I7osT1ZT9GwHo7w='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPS1tTPn+0IEqzoTcfsw6gQ4rWlkaYJX2GoijPBvda8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -378,6 +378,7 @@ body.ws-on header{box-shadow:inset 0 3px 0 #7c3aed}
 #ctxmenu .ck,.ctxsub .ck{width:16px;text-align:center;color:#4f46e5;font-weight:700}
 #ctxmenu .lb,.ctxsub .lb{flex:1}#ctxmenu .ar{color:#9aa1ad}#ctxmenu .hk,.ctxsub .hk{color:#9aa1ad;font-size:11.5px}
 #ctxmenu button.danger,.ctxsub button.danger{color:#c4262e}
+#ctxmenu button:disabled{color:#a3a9b5;cursor:default;background:none}
 .ctxsep{height:1px;background:#eceef3;margin:4px 6px}
 .mdhead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}.mdhead .f{margin-bottom:4px}.mdseg{margin-bottom:4px}.mdseg button{font-size:12px;padding:2px 10px}
 .mdprev.full{margin-top:0;min-height:120px;max-height:480px;cursor:text}
@@ -5071,7 +5072,7 @@ const HELP = {
 <ul><li><kbd>Tab</kbd> adds a child (threat or consequence → barrier → escalation factor → escalation barrier)</li>
 <li><kbd>Enter</kbd> edit text · <kbd>Del</kbd> delete · <kbd>Esc</kbd> deselect · <kbd>F</kbd> fit to screen · <kbd>+</kbd>/<kbd>−</kbd> zoom</li>
 <li><b>Right-click</b> a box (long press on a touch screen, or <kbd>Shift</kbd>+<kbd>F10</kbd> for the selected box) for a quick menu: implementation status, effectiveness, barrier type and owner on barriers; likelihood or severity and type on threats and consequences; add, move, duplicate, delete and edit text. Text, descriptions, references and applications stay in the side panel.</li>
-<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>\\</kbd> show or hide the panel · <kbd>?</kbd> this help</li></ul>
+<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>\\</kbd> show or hide the panel · in View, <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move the selection from box to box and right-click a box for <b>Show details</b> or <b>Edit</b> · <kbd>?</kbd> this help</li></ul>
 <h4>Tips</h4>
 <ul><li>Use Chrome or Edge: other browsers can't save back to a file or auto-save. Your work is kept in this browser tab as you edit (<b>Keep work in this tab only</b>, on by default), so <b>save to a file before you close the tab</b>, and a new browser tab always opens blank. <b>File ▸ Restore last session</b> brings the last draft back. Use the disk button next to <b>File</b> (or <kbd>Ctrl</kbd>+<kbd>S</kbd>) to save a .json file you can share, and <b>File ▸ Open…</b> to load one. In Chrome and Edge, saving writes straight back to the file you opened or saved, <b>Save As…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) picks a new file, and <b>Auto-save every 5 minutes</b> in the File menu keeps that file up to date. Hover over the disk button to see the file name; an orange dot means unsaved changes. Other browsers download a copy instead. In Firefox, turn on <b>Settings ▸ General ▸ Files and Applications ▸ Always ask you where to save files</b> to choose where each copy goes. To start over, use <b>File ▸ Clear data from this browser…</b>: it removes what Risk Studio keeps in this browser (open documents, scenarios, settings, custom apps, owners, imported templates) after asking, offers <b>Save first</b> when there are unsaved changes, and reloads blank. Saved files are not touched. To keep work in the browser's storage after the tab closes, turn off <b>Keep work in this tab only</b> in <b>File ▸ Settings…</b> (more in the <b>Standalone and end-to-end scenarios</b> Help tab).</li>
 <li>The <b>Show</b> section controls what appears on the boxes (and which columns appear in Table mode).</li>
@@ -5142,6 +5143,68 @@ function select(id, focusLabel){
   if (id !== sel) libQuery = '';
   sel = id; render(); renderPanel();
   if (focusLabel) { const el = $('#panel [data-bind="label"]'); if (el) { el.focus(); el.select(); } }
+}
+// Keep the selected box on screen (pan only, no zoom change).
+function revealSel(){
+  const el = sel && stage.querySelector(`[data-id="${CSS.escape(sel)}"]`); if (!el) return;
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), m = 30;
+    let dx = 0, dy = 0;
+    if (r.left < s.left + m) dx = s.left + m - r.left; else if (r.right > s.right - m) dx = s.right - m - r.right;
+    if (r.top < s.top + m) dy = s.top + m - r.top; else if (r.bottom > s.bottom - m) dy = s.bottom - m - r.bottom;
+    if (dx || dy) { view.x += dx; view.y += dy; applyView(); }
+  });
+}
+// View mode arrow keys. Left/right follow the path threat > barriers > top event > barriers > consequence; up/down move between rows
+// (and into a barrier's escalation factors); the top event and hazard use the nearest box in that direction.
+let navSide = {L:0, R:0};
+function navLoc(id){
+  for (const [side, list] of [['L', D.threats], ['R', D.consequences]]) for (let ri = 0; ri < list.length; ri++) {
+    const r = list[ri]; if (r.id === id) return {side, ri, pos:0, kind:'row'};
+    for (let bi = 0; bi < r.barriers.length; bi++) {
+      const b = r.barriers[bi]; if (b.id === id) return {side, ri, pos:bi + 1, kind:'barrier', b};
+      for (let ei = 0; ei < b.escalations.length; ei++) {
+        const e = b.escalations[ei]; if (e.id === id) return {side, ri, pos:bi + 1, kind:'ef', b, e, ei};
+        for (let xi = 0; xi < e.barriers.length; xi++) if (e.barriers[xi].id === id) return {side, ri, pos:bi + 1, kind:'efb', b, e, ei, xi};
+      }
+    }
+  }
+  return null;
+}
+function arrowNav(dir){
+  const els = [...stage.querySelectorAll('[data-id]')].filter(e => e.getBoundingClientRect().width);
+  const go = id => { if (id && id !== sel && els.some(e => e.dataset.id === id)) { const l = navLoc(id); if (l) navSide[l.side] = l.ri; select(id); revealSel(); return true; } return false; };
+  const geo = () => {
+    const cur = sel && els.find(e => e.dataset.id === sel);
+    if (!cur) return go('top');
+    const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2, h = dir === 'ArrowLeft' || dir === 'ArrowRight', sg = dir === 'ArrowRight' || dir === 'ArrowDown' ? 1 : -1;
+    let best = null, bs = 1e12;
+    for (const e of els) { if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, along = (h ? x - cx : y - cy) * sg; if (along < 2) continue; const sc = along + Math.abs(h ? y - cy : x - cx) * 2.5; if (sc < bs) { bs = sc; best = e; } }
+    return best ? go(best.dataset.id) : false;
+  };
+  const loc = navLoc(sel);
+  if (sel === 'top' && (dir === 'ArrowLeft' || dir === 'ArrowRight')) {
+    const left = dir === 'ArrowLeft', rows = left ? D.threats : D.consequences, r = rows[Math.min(navSide[left ? 'L' : 'R'], rows.length - 1)];
+    if (r) go(left ? (r.barriers.length ? r.barriers[r.barriers.length - 1].id : r.id) : (r.barriers.length ? r.barriers[0].id : r.id)); return;
+  }
+  if (!loc) { geo(); return; }
+  const rows = loc.side === 'L' ? D.threats : D.consequences, row = rows[loc.ri];
+  const path = loc.side === 'L' ? [row.id, ...row.barriers.map(b => b.id)] : [...row.barriers.map(b => b.id), row.id];   // left to right
+  const rowAt = ri => rows[Math.max(0, Math.min(rows.length - 1, ri))];
+  const colId = r => { const ids = loc.side === 'L' ? [r.id, ...r.barriers.map(b => b.id)] : [...r.barriers.map(b => b.id), r.id]; return ids[Math.min(loc.side === 'L' ? loc.pos : (loc.kind === 'row' ? ids.length - 1 : loc.pos - 1), ids.length - 1)]; };
+  const rowMove = d => { const nr = loc.ri + d; if (nr < 0 || nr >= rows.length) return false; return go(colId(rows[nr])); };
+  if (dir === 'ArrowRight' || dir === 'ArrowLeft') {
+    if (loc.kind === 'ef' || loc.kind === 'efb') { geo(); return; }
+    const i = path.indexOf(sel), n = dir === 'ArrowRight' ? i + 1 : i - 1;
+    if (n >= 0 && n < path.length) { go(path[n]); return; }
+    if ((loc.side === 'L') === (dir === 'ArrowRight')) { go('top'); return; }
+    return;
+  }
+  const down = dir === 'ArrowDown';
+  if (loc.kind === 'ef') { if (down) { if (loc.e.barriers.length) go(loc.e.barriers[0].id); else if (loc.ei + 1 < loc.b.escalations.length) go(loc.b.escalations[loc.ei + 1].id); else rowMove(1); } else go(loc.ei ? loc.b.escalations[loc.ei - 1].id : loc.b.id); return; }
+  if (loc.kind === 'efb') { if (down) { if (loc.xi + 1 < loc.e.barriers.length) go(loc.e.barriers[loc.xi + 1].id); else if (loc.ei + 1 < loc.b.escalations.length) go(loc.b.escalations[loc.ei + 1].id); else rowMove(1); } else go(loc.xi ? loc.e.barriers[loc.xi - 1].id : loc.e.id); return; }
+  if (loc.kind === 'barrier' && down && loc.b.escalations.length) { go(loc.b.escalations[0].id); return; }
+  rowMove(down ? 1 : -1);
 }
 function doAct(act){
   if (act === 'add-owner') {
@@ -5350,6 +5413,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && GSHL) { gsHighlight(null); return; }
   if (!$('#present').hidden) { if (e.key === 'Escape') closePresentation(); return; }
   if (e.key === '\\') { togglePanel(); return; }
+  if (mode === 'view' && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !mod && !e.altKey && !e.shiftKey && !CTX.isOpen) { e.preventDefault(); arrowNav(e.key); return; }
   if (mode === 'view') { if (e.key === 'Escape') select(null); else if (e.key === 'f' || e.key === 'F') fit(); return; }
   if (mode === 'table' && !editing) { if (e.key === 'Escape') select(null); return; }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -5922,7 +5986,7 @@ const CTX = (() => {
   document.body.appendChild(root);
   let items = [], subEl = null;
   const html = (list, lvl) => list.map((it, i) => it.sep ? '<div class="ctxsep" role="separator"></div>'
-    : `<button role="menuitem" data-ci="${lvl}:${i}" class="${it.danger ? 'danger' : ''}${it.sub ? ' hassub' : ''}"${it.sub ? ' aria-haspopup="true"' : ''}><span class="ck">${it.checked ? '✓' : ''}</span><span class="lb">${esc(it.label)}</span>${it.sub ? '<span class="ar">▸</span>' : it.hint ? `<span class="hk">${esc(it.hint)}</span>` : ''}</button>`).join('');
+    : `<button role="menuitem" data-ci="${lvl}:${i}" class="${it.danger ? 'danger' : ''}${it.sub ? ' hassub' : ''}"${it.disabled ? ' disabled aria-disabled="true"' : ''}${it.sub ? ' aria-haspopup="true"' : ''}><span class="ck">${it.checked ? '✓' : ''}</span><span class="lb">${esc(it.label)}</span>${it.sub ? '<span class="ar">▸</span>' : it.hint ? `<span class="hk">${esc(it.hint)}</span>` : ''}</button>`).join('');
   function place(el, x, y){
     el.style.left = '0px'; el.style.top = '0px'; el.hidden = false;
     const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
@@ -5943,7 +6007,7 @@ const CTX = (() => {
   function open(list, x, y){
     close(); items = list.filter(Boolean); if (!items.length) return;
     root.innerHTML = html(items, 0); place(root, x, y);
-    root.querySelector('button').focus();
+    (root.querySelector('button:not(:disabled)') || root.querySelector('button')).focus();
   }
   function itemOf(btn){ const [l, i] = btn.dataset.ci.split(':').map(Number); if (l === 0) return items[i]; const p = items[Number(subEl.dataset.of.split(':')[1])]; return p && p.sub[i]; }
   function run(btn){ const it = itemOf(btn); if (!it) return; if (it.sub) { openSub(btn, true); return; } close(); it.run && it.run(); }
@@ -5957,7 +6021,7 @@ const CTX = (() => {
   document.addEventListener('keydown', e => {
     if (root.hidden) return;
     const inSub = subEl && subEl.contains(document.activeElement), menu = inSub ? subEl : root;
-    const btns = [...menu.querySelectorAll('button[data-ci]')], i = btns.indexOf(document.activeElement);
+    const btns = [...menu.querySelectorAll('button[data-ci]:not(:disabled)')], i = btns.indexOf(document.activeElement);
     const k = e.key;
     if (k === 'Escape') { if (inSub) { const of = root.querySelector(`[data-ci="${subEl.dataset.of}"]`); closeSub(); of && of.focus(); } else close(); }
     else if (k === 'ArrowDown') btns[(i + 1) % btns.length].focus();
@@ -5997,7 +6061,13 @@ function ctxWire(stageEl, build, selectFn){
 const ctxPick = (map, cur, apply, labelOf) => Object.entries(map).map(([k, v]) => ({label:labelOf ? labelOf(k, v) : (v.label || v), checked:(cur || '') === k, run:() => apply(k)}));
 // Bowtie: right-click a box in Diagram Edit mode.
 function bowtieCtx(id){
-  if (mode !== 'edit' || !$('#present').hidden) return null;
+  if (!$('#present').hidden) return null;
+  if (mode === 'view') {
+    if (!findNode(id)) return null;
+    return [{label:'Show details', disabled:!document.body.classList.contains('collapsed'), run:() => { togglePanel(false); renderPanel(); revealSel(); }},
+      {label:'Edit', run:() => { setMode('edit'); revealSel(); }}];
+  }
+  if (mode !== 'edit') return null;
   const f = findNode(id); if (!f) return null;
   const it = f.item, k = f.kind, set = (field, v) => mutate(() => { it[field] = v; });
   const act = a => () => doAct(a);
