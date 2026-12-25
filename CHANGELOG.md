@@ -8,6 +8,10 @@ Risk Studio uses [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 The version and its release date are set in one place, `VERSION` and `RELEASE_DATE` in `shared/workspace.js`. To release: change it, add an entry below, run `python tools/sync_shared.py`, and tag the commit `vX.Y.Z`. The version is separate from the `version` number inside saved files, which is the file format and changes only when the format does.
 
+## Unreleased
+
+Bowtie page, View mode: right-click a box for **Show details** (opens the Panel; greyed out when it is already open) or **Edit** (switches to Edit mode with the box still selected). The arrow keys move the selection from box to box following the drawn layout, so the Panel updates as you go.
+
 ## 0.9.0 - 2026-12-24
 
 
