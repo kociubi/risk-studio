@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DfjSglIsm95p6T7ZJ1dbjzrQmARp/c8n3kLZQI33AVg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FotB1iKxtikfmbX9lcxY0A8hqglll9PtGuvMCY/VHE4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -278,7 +278,7 @@ header>*{flex-shrink:0}
 @media (max-width:1320px){#zoomLabel,.brand{display:none}header{gap:2px}}
 a.btn{text-decoration:none}
 .dtrow{font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}.dtrow small{display:block;color:var(--muted);font-size:11.5px}
-.actions a.dtopen{border:1px solid var(--line);background:#fff;color:var(--accent);font-weight:600}
+.actions a.dtopen,.actions a.dtbar{border:1px solid var(--line);background:#fff;color:var(--accent);font-weight:600}
 .seg.tool a{font-size:13px;padding:5px 12px;border-radius:7px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid transparent}
 .seg.tool a:hover{background:#fff}
 .seg.tool a.on{background:var(--accent);color:#fff;font-weight:600}
@@ -3207,6 +3207,11 @@ function textBlock(lines, cx, y0, size, weight, fill, lh){
     lines.map((l,i) => `<tspan x="${cx}" dy="${i ? lh : 0}">${esc(l) || ' '}</tspan>`).join('') + `</text>`;
 }
 
+// A small tree mark at the bottom right of a barrier that has a decision tree.
+function treeMark(cx, cy, stroke){
+  return `<g class="treemark"><title>Has a decision tree</title><circle cx="${cx}" cy="${cy}" r="7" fill="#fff" stroke="${stroke}" stroke-width="1"/>` +
+    `<path d="M${cx - 3.5} ${cy - 3} H${cx - 1} M${cx - 1} ${cy - 3} L${cx + 3} ${cy - 3} M${cx - 1} ${cy - 3} V${cy + 3} H${cx + 3} M${cx - 1} ${cy} H${cx + 3}" fill="none" stroke="#b45309" stroke-width="1.3" stroke-linecap="round"/></g>`;
+}
 function codePill(code, x, y, T){
   if (!code) return '';
   const w = tw(code, 9, 700) + 10;
@@ -3232,6 +3237,7 @@ function drawNode(kind, it, m, cx, cy, T, isSel){
   const dashed = st === 'not_implemented' || st === 'planned';
   s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${dashed ? STATUS[st].color : P.stroke}" stroke-width="${dashed ? 1.6 : sw}"${dashed ? ' stroke-dasharray="5 3"' : ''}/>`;
   if (st) s += statusIcon(st, x + w - 12, y, 8);
+  if (m.strip && hasBarrierTree(it)) s += treeMark(x + w - 9, y + h - 9, P.stroke);
   if (RO.codes) s += codePill(RO.codes[it.id], x + 8, y, T);
   if ((kind === 'threat' || kind === 'cons') && it.cat && D.settings.showCats !== false) s += catIcon(kind === 'threat' ? 'L' : 'R', it.cat, x + w - 19, y + 5, 14, P.cap);
   const tcx = cx + m.strip/2;
@@ -4219,6 +4225,25 @@ function dtTreesUsing(d, actionId){
   }
   return names;
 }
+// Barrier trees: a decision tree can start from a barrier (start 'barrier' in the trees file), to record the decision to use it.
+// A tree matches a barrier by its id, or else by its library key, like the Decision trees page does.
+function dtRootHits(t, it){ if (typeof t.rootId === 'string' && t.rootId && t.rootId === it.id) return true; return typeof t.rootKey === 'string' && !!t.rootKey && !!it.key && t.rootKey === it.key; }
+function barrierTrees(d, it){ return d && it ? d.trees.slice(0, 100).filter(t => t && typeof t === 'object' && t.start === 'barrier' && dtRootHits(t, it)) : []; }
+const dtRootHref = it => 'decision-tree.html#root=' + encodeURIComponent(it.key || it.id);
+const dtNewHref = f => 'decision-tree.html#bnew=1&key=' + encodeURIComponent(f.item.key || '') + '&id=' + encodeURIComponent(f.item.id) + '&label=' + encodeURIComponent((f.item.label || '').slice(0, 300)) + '&side=' + (f.side === 'L' ? 'prevention' : 'mitigation');
+// Move to the Decision trees page a moment after the last storage write, as the page switch does.
+function goDtree(url){ RS.markInternal(); setTimeout(() => { location.href = url; }, 120); }
+// Barriers that have a tree, for the mark on their boxes. Read at most every 400 ms, so a render reads the trees once.
+let DTB = {t:0, d:null};
+function treesForMarks(){ const now = Date.now(); if (now - DTB.t > 400) DTB = {t:now, d:dtreeData()}; return DTB.d; }
+const hasBarrierTree = it => barrierTrees(treesForMarks(), it).length > 0;
+function barrierTreeSection(f, d){
+  const it = f.item, bts = barrierTrees(d, it);
+  const body = bts.length ? bts.slice(0, 20).map(t => `<div class="dtrow"><b>${esc(dtStr(t.name) || 'Untitled tree')}</b></div>`).join('')
+    : `<div class="hint">No decision tree starts from this barrier yet. A barrier's tree records the decision to use it: the criteria, the choices and, when a person decides, who approves.</div>`;
+  const btn = bts.length ? `<a class="btn dtbar" href="${esc(dtRootHref(it))}">Open decision tree →</a>` : (editing ? `<a class="btn dtbar" href="${esc(dtNewHref(f))}">+ New decision tree</a>` : '');
+  return `<h3>Decision tree for this barrier</h3>${body}${btn ? `<div class="actions">${btn}</div>` : ''}`;
+}
 function dtreeSection(f){
   if (!['barrier', 'efb', 'threat', 'cons'].includes(f.kind)) return '';
   const it = f.item, isRow = f.kind === 'threat' || f.kind === 'cons';
@@ -4235,7 +4260,7 @@ function dtreeSection(f){
     body = acts.length ? acts.map(a => { const used = dtTreesUsing(d, a.id); return `<div class="dtrow"><b>${esc(dtStr(a.name, 300) || 'Untitled action')}</b>${used.length ? `<small>in ${esc(used.join(', '))}</small>` : ''}</div>`; }).join('')
       : `<div class="hint">No response action is linked to this barrier yet.</div>`;
   }
-  return `<h3>${isRow ? 'Decision trees' : 'Response actions (decision trees)'}</h3>${body}<div class="actions"><a class="btn dtopen" href="${esc(href)}">Open in Decision trees →</a></div>`;
+  return (isRow ? '' : barrierTreeSection(f, d)) + `<h3>${isRow ? 'Decision trees' : 'Response actions (decision trees)'}</h3>${body}<div class="actions"><a class="btn dtopen" href="${esc(href)}">Open in Decision trees →</a></div>`;
 }
 
 /* ============================== modes, view panel, presentation ============================== */
@@ -5067,6 +5092,7 @@ const HELP = {
 <li><b>Your own templates:</b> <b>File ▸ Save as template…</b> saves the diagram as a reusable template. In the Templates list, <b>Connect templates folder…</b> (Chrome and Edge) lists every template in a folder you choose, such as the <code>custom-templates</code> folder in the repo or a shared team folder; <b>Import template files…</b> works in any browser. Built-in templates stay as they are.</li>
 <li><b>Add boxes:</b> use <b>+ Threat</b> and <b>+ Consequence</b> in the toolbar, or the dashed <b>+</b> buttons on the canvas. Select a box and the colored buttons at the top of the panel add a barrier (green), an escalation factor (amber), or another threat (blue) or consequence (red), and move, duplicate or delete it. The panel scrolls back to the top each time you pick a different box.</li>
 <li><b>Edit text:</b> double-click a box, or select it and press <kbd>Enter</kbd>. Every other field (description, likelihood, severity, type, owner, effectiveness, status, apps) is in the side panel.</li>
+<li><b>Decision trees for barriers:</b> select a barrier and click <b>+ New decision tree</b> in the panel, or right-click it and pick <b>New decision tree</b>. The Decision trees page opens with a first draft of the decision to use that barrier (the criteria, the choices and who approves). A barrier with a tree shows a small tree mark on its box; <b>Open decision tree</b> in its panel or right-click menu (in View too) opens it.</li>
 <li><b>Library:</b> with a box selected, the panel suggests matching threats, barriers and consequences. Pick a category to narrow the list, or search it.</li></ul>
 <h4>Keyboard</h4>
 <ul><li><kbd>Tab</kbd> adds a child (threat or consequence → barrier → escalation factor → escalation barrier)</li>
@@ -6072,8 +6098,9 @@ function bowtieCtx(id){
   if (!$('#present').hidden) return null;
   if (mode === 'view') {
     if (!findNode(id)) return null;
+    const fv = findNode(id), vt = fv && (fv.kind === 'barrier' || fv.kind === 'efb') && hasBarrierTree(fv.item);
     return [{label:'Show details', disabled:!document.body.classList.contains('collapsed'), run:() => { togglePanel(false); renderPanel(); revealSel(); }},
-      {label:'Edit', run:() => { setMode('edit'); revealSel(); }}];
+      {label:'Edit', run:() => { setMode('edit'); revealSel(); }}, vt && {sep:true}, vt && {label:'Open decision tree', run:() => goDtree(dtRootHref(fv.item))}];
   }
   if (mode !== 'edit') return null;
   const f = findNode(id); if (!f) return null;
@@ -6086,6 +6113,7 @@ function bowtieCtx(id){
     out.push({label:'Barrier type', sub:[{label:'Not set', checked:!it.type, run:() => set('type', '')}, ...Object.values(TY).map(t => ({label:t, checked:it.type === t, run:() => set('type', t)}))]});
     out.push({label:'Owner', sub:[{label:'None', checked:!it.owner, run:() => set('owner', '')}, ...ownersList().map(o => ({label:o, checked:it.owner === o, run:() => set('owner', o)})), {sep:true},
       {label:'New owner…', run:() => requestAnimationFrame(() => { const i = $('#ownerNew'); if (i) { const d = i.closest('details'); if (d) d.open = true; i.scrollIntoView({block:'center'}); i.focus(); } })}]});
+    out.push({sep:true}, hasBarrierTree(it) ? {label:'Open decision tree', run:() => goDtree(dtRootHref(it))} : {label:'New decision tree', run:() => goDtree(dtNewHref(f))});
   }
   if (k === 'threat' || k === 'cons') {
     out.push(k === 'threat' ? {label:'Likelihood', sub:ctxPick(LIKE, it.likelihood, v => set('likelihood', v))} : {label:'Severity', sub:ctxPick(SEV, it.severity, v => set('severity', v))});

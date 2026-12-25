@@ -150,7 +150,8 @@ erDiagram
   TREE ||--o{ NODE : "trigger, decision, action, outcome"
   NODE }o--o| ACTION : "uses"
   ACTION }o--o{ BARRIER : "supports (by key)"
-  TREE }o--|| THREAT : "starts from (rootKey)"
+  TREE }o--|| THREAT : "starts from (rootKey, start item)"
+  TREE }o--o| BARRIER : "starts from (rootKey / rootId, start barrier)"
   DTREE_FILE {
     string format "decision-trees"
     object btLink "snapshot of a linked bowtie"

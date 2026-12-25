@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+Barrier decision trees: a decision tree can now start from a barrier (**Starts from** in the tree panel), to record the decision to use it. On the Bowtie page, a barrier's panel and right-click menu offer **New decision tree**, which opens the Decision trees page with a first draft of the decision (situation, criteria met?, the barrier's library action, outcomes); a barrier with a tree shows a small tree mark and offers **Open decision tree**, in View mode too. Saved tree files gain a `start` field; older files open as before.
+
 Bowtie View arrow keys: up and down now follow the drawn order (a barrier, then its escalation controls, then the factor, then the next row) and pick the nearest column on screen; Up retraces the same steps. Left and right from an escalation box move along the row.
 
 Docs: `docs/journeys/` documents 103 user journeys in seven areas (risk stakeholder, bowtie, decision trees, linking, tabletop, end to end, cross-cutting), each with its role, status, steps, result and tests, plus the barrier-first target model for decision trees. Journeys the app does not support yet are written as targets.
