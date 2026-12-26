@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GDcC/pl19iEVo1PSuYYi9mA7CLD6c/sEDpAOCotSP48='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EONVGKBzhwaqIULPC3ZUGGk1xQRgLz+4TlEDWYletn0='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -2504,6 +2504,14 @@ const SECS_KEY = 'decision-trees.sections';
 let SECS = (() => { try { const o = JSON.parse(RS.store.getItem(SECS_KEY)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch(e) { return {}; } })();
 const SEC_DEFAULTS = {trees:true, show:true, key:false, tree:true, attrs:true};
 const secOpen = id => (own(SECS, id) ? !!SECS[id] : SEC_DEFAULTS[id] !== false);
+// Before the panel is drawn again, take each section's open state from the page as it stands. The browser reports a
+// section opened or closed with a toggle event that comes a moment later; a redraw in that moment (pressing Enter in a
+// field just after opening its section) would otherwise lose it, and the section would close again.
+function keepSecs(p){
+  let changed = false;
+  p.querySelectorAll('details.sec[data-sec]').forEach(d => { const id = d.dataset.sec; if (secOpen(id) !== d.open) { SECS[id] = d.open; changed = true; } });
+  if (changed) try { RS.store.setItem(SECS_KEY, JSON.stringify(SECS)); } catch(err) {}
+}
 function sec(id, title, body, extra = ''){
   return `<details class="sec" data-sec="${id}"${secOpen(id) ? ' open' : ''}><summary><h3>${title}</h3>${extra}</summary><div class="secbody">${body}</div></details>`;
 }
@@ -2541,6 +2549,7 @@ function actionFields(a){
 }
 function renderPanel(){
   const p = $('#panel');
+  keepSecs(p);
   if (renderPanel.lastSel !== sel) { renderPanel.lastSel = sel; requestAnimationFrame(() => { p.scrollTop = 0; }); }
   if (mode === 'view') { p.innerHTML = filterHTML() + viewBody(); return; }
   if (mode === 'table') { p.innerHTML = editing ? tablePanel() : tableViewPanel(); return; }

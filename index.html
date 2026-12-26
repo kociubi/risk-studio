@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aPOPZTbmZC89qJGeX8OZnmbIwptaw4FGEqFYVfrBbu4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z+cxjUJtTYZ42sa3z4J6GqFAyUEs49uS65TmxXF5ALM='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Bowtie · Risk Studio</title>
 <style>
@@ -3752,6 +3752,7 @@ function ownersSection(){
 }
 function renderPanel(){
   const p = $('#panel');
+  keepSecs(p);
   // a different box was selected: start its details at the top instead of where the last one was scrolled
   if (renderPanel.lastSel !== sel) { renderPanel.lastSel = sel; requestAnimationFrame(() => { p.scrollTop = 0; }); }
   if (mode === 'view') { viewPanel(); return; }
@@ -3814,6 +3815,15 @@ const SECS_KEY = 'bowtie-studio.sections';
 const SEC_DEFAULTS = {show:true, myapps:false, owners:false, lib:true, libthreats:true, libcons:true};
 let SECS = (() => { try { const o = JSON.parse(RS.store.getItem(SECS_KEY)); return o && typeof o === 'object' ? o : {}; } catch(e) { return {}; } })();
 const secOpen = id => (id in SECS ? !!SECS[id] : SEC_DEFAULTS[id] !== false);
+// Before the panel is drawn again, take each section's open state from the page as it stands. The browser reports a
+// section opened or closed with a toggle event that comes a moment later; a redraw in that moment (pressing Enter in a
+// field just after opening its section) would otherwise lose it, and the section would close again. Only the top-level
+// sections: the library's subsections open and close with its search.
+function keepSecs(p){
+  let changed = false;
+  p.querySelectorAll('details.sec[data-sec]').forEach(d => { const id = d.dataset.sec; if (secOpen(id) !== d.open) { SECS[id] = d.open; changed = true; } });
+  if (changed) try { RS.store.setItem(SECS_KEY, JSON.stringify(SECS)); } catch(err) {}
+}
 function sec(id, title, body, extra = ''){
   return `<details class="sec" data-sec="${id}"${secOpen(id) ? ' open' : ''}><summary><h3>${title}</h3>${extra}</summary><div class="secbody">${body}</div></details>`;
 }

@@ -60,6 +60,7 @@ Screenshots, PDFs and exports go to `tests/out/` (git-ignored). Set `BOWTIE_APP`
 | likelihood_and_filters / clear_filters / filter_panel_state | Likelihood, View-mode filters, Clear filters, and the Filter section keeping its open or closed state |
 | type_categories / type_category_edge_cases | Threat and consequence type icons |
 | collapsible_sections / editor_button_rows | Panel sections and editor button layout |
+| sections_redraw | A panel section opened or closed just before the panel redraws (before the browser's toggle event arrives) stays that way on the Bowtie and Decision trees pages, and after a reload |
 | table_mode | Table mode: editing, add, delete, undo, column toggles |
 | dtree_basics | Decision tree page: every starter tree builds, editing, undo, inline rename, View filters, Table mode, walk-through with an "if not possible" fallback, decision log export, save and reopen, SVG/PNG export, Help, links between the two pages |
 | dtree_security | Decision tree page: hostile strings in every field and id, a hostile linked bowtie and hostile links from the Bowtie page, across every mode (no script may run), tampered storage, a malicious file, invalid JSON, CSP |
