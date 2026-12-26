@@ -10,6 +10,8 @@ The version and its release date are set in one place, `VERSION` and `RELEASE_DA
 
 ## Unreleased
 
+Fix: moving between the pages could switch **View** back to **Edit**. For example, in an end-to-end scenario, Decision trees switched to View and then the panel link to the bowtie opened the Bowtie page in Edit, because each page remembered its own choice. Now the page switch, the scenario bar and every link between the pages (**Open in Bowtie**, **Open in Decision trees**, **Open decision tree**, **Open tree**, the end-to-end set cards) open the next page in the View or Edit you were using, and each page still keeps its own area (Diagram, Table, Plan or Present). Links from the bowtie or the tabletop into a decision tree used to open it in View every time; they now follow the page you came from too. A page opened any other way, such as from a bookmark, uses its own last choice, as before.
+
 Fix: a side panel section on the Bowtie or Decision trees page could close again by itself when the panel redrew right after you opened it, for example pressing Enter to rename an owner straight after opening **Owners**. The panel now keeps the section as you left it. This was also why the owners browser test failed about half the time.
 
 ## 0.10.0 - 2026-12-25

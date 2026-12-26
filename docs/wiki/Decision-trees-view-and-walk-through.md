@@ -64,7 +64,7 @@ Only action steps are dimmed. Questions and outcomes stay visible, so you can st
 
 ## Open from the Bowtie page
 
-On the Bowtie page, select a barrier and click **Open in Decision trees →** in the **Response actions (decision trees)** section. The Decision trees page opens in View, filtered to the actions linked to that barrier, on a tree that uses them. For a threat or consequence, the same button opens the tree that starts from it. For a barrier that has its own tree, **Open decision tree →** opens that tree in View. See [Barrier decision trees](Barrier-decision-trees).
+On the Bowtie page, select a barrier and click **Open in Decision trees →** in the **Response actions (decision trees)** section. The Decision trees page opens filtered to the actions linked to that barrier, on a tree that uses them, in View or Edit, whichever the Bowtie page was in. For a threat or consequence, the same button opens the tree that starts from it. For a barrier that has its own tree, **Open decision tree →** opens that tree. The links back to the bowtie (**Open in Bowtie ↗**) work the same way, so reading in View stays in View. See [Barrier decision trees](Barrier-decision-trees).
 
 ## Walk through a tree
 

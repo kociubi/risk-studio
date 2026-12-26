@@ -87,8 +87,8 @@ async def main():
         await bt.evaluate(f"() => __bowtie.select('{cid}')"); await bt.wait_for_timeout(150)
         crow = await bt.evaluate("() => [...document.querySelectorAll('#panel .dtrow b')].map(e => e.textContent)")
         print('bowtie consequence panel', crow); assert 'Ransomware: encryption in progress' in crow, crow
-        # Open in Decision trees: the page opens in View mode, filtered to that barrier
-        await bt.evaluate(f"() => __bowtie.select('{bid}')"); await bt.wait_for_timeout(150)
+        # Open in Decision trees from the bowtie in View: the page opens in View too, filtered to that barrier
+        await bt.evaluate(f"() => {{ setMode('view'); __bowtie.select('{bid}'); }}"); await bt.wait_for_timeout(150)
         await bt.click('a.dtopen'); await bt.wait_for_timeout(600)
         st = await bt.evaluate("() => [location.hash, mode, [...FLT.bar], tree().name, document.querySelector('.fltsum') && document.querySelector('.fltsum').textContent]")
         print('open from bowtie', st); assert st[0] == '#barrier=edr_contain' and st[1] == 'view' and st[2] == ['edr_contain'], st
