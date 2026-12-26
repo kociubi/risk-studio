@@ -26,6 +26,8 @@ Every file Risk Studio saves (bowtie, decision trees, tabletop, scenario, settin
 These will be part of the next version.
 
 - **Fix: panel sections stay open.** On the Bowtie and Decision trees pages, a side panel section could close again by itself if the panel redrew right after you opened it, for example pressing Enter to rename an owner straight after opening **Owners**. It now stays as you left it.
+- **Fix: View or Edit follows you between the pages.** The page switch, the scenario bar and the links between the pages (**Open in Bowtie**, **Open in Decision trees**, **Open decision tree**, **Open tree**) now open the next page in the View or Edit you were using. Each page still keeps its own area (Diagram, Table, Plan or Present).
+- **Help and this guide describe the whole toolbar**, including **Panel ⟩**, which hides the side panel.
 
 ## 0.10.0 (December 25, 2026)
 

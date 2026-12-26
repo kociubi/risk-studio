@@ -3,6 +3,40 @@ The Decision trees page (`decision-tree.html`) is where a risk profiler draws ho
 ![A decision tree in Edit mode with the side panel open](images/dtree-edit.png)
 *A decision tree in Edit, with a step selected and its settings in the side panel.*
 
+## The toolbar
+
+The header runs along the top of the page. From left to right:
+
+| Control | What it does |
+|---|---|
+| **Bowtie / Decision trees / Tabletop** | Moves between the three pages. On most screens the middle label reads **Trees**. |
+| Mode button (round) | **Standalone** (gray) or **End-to-end** (purple). See [End-to-end scenarios](End-to-end-scenarios). |
+| **Diagram / Table / Walk through** | The tree, the action library as a table ([Action library and ratings](Action-library-and-ratings)), and stepping through a tree ([View and Walk through](Decision-trees-view-and-walk-through)). |
+| **View / Edit** | View is read-only; Edit lets you change things. Moving to another page keeps the one you are using. |
+| Tree drop-down | The tree shown. A file can hold several trees. |
+| **+ Tree** | Adds a blank tree to the file (Edit only). |
+| **File ▾** | New blank file, **Delete this tree**, **New from starter tree…**, Open, Save As, **Save tree as template…**, **Draft a tree with AI…**, **Auto-save every 5 minutes**, Settings, **Keep work in this tab only**, Clear data and About. In View, the items that change the file are hidden. |
+| Disk button | Saves to a file (**Ctrl+S**). An orange dot means unsaved changes. See [Files and templates](Files-and-templates). |
+| **↶ Undo** / **↷ Redo** | Step back and forward through changes (Edit only). |
+| **−**, zoom percentage, **+**, **Fit** | Zoom the tree and fit it to the screen (**F**). Hidden in Table. |
+| **Export SVG** / **Export PNG** | Save a picture of the tree shown. Hidden in Table. |
+| **Search** (magnifier) | Searches every tree in the file, the action library, the starter actions and the starter trees (**Ctrl+K** or **/**). |
+| **? Help** | Help for the area you are in (**?**), with tabs for every area. |
+| **Panel ⟩** | Hides the side panel; it then reads **⟨ Panel**. The `\` key does the same, and the page remembers your choice. |
+
+On narrower screens **Undo**, **Redo**, **Search** and **Help** show only their icons; hover over a button for its full name. In end-to-end mode a purple scenario bar appears under the header.
+
+## The side panel
+
+The panel on the right changes with what is selected:
+
+- **No step selected (Edit):** **Decision tree** counts (decisions, action steps, library actions, trees in the file), then the sections **This tree** (name, **Starts from**, what it starts from, RTO and MTD, owner, description), **Bowtie link**, **Trees in this file** (switch, add, duplicate or delete trees, and the file title), **Show** (what each box shows, the theme) and **How to read the boxes**, then tips.
+- **A step selected (Edit):** what the step is, buttons to add the next steps, duplicate or delete, then its fields. A decision has **Criteria and approval**; an action has **Action details** with its library ratings. See [Add steps](#add-steps).
+- **View:** **Filter actions** at the top, then the tree's summary or the selected step's details. See [View and Walk through](Decision-trees-view-and-walk-through).
+- **Table:** the selected library action's fields, or a summary of the library.
+
+Sections open and close with a click, and stay as you left them.
+
 ## What a decision tree shows
 
 A tree is read from left to right, starting at the trigger. Each kind of step has its own colour and shape:

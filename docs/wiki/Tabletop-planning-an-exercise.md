@@ -2,6 +2,26 @@ The Tabletop page (`tabletop.html`) helps a facilitator plan a discussion-based 
 
 The planner plans the exercise. Running it live (stepping through injects on a clock and recording what players chose) isn't built yet, so the facilitator runs the session from the exported guide and deck.
 
+## The header
+
+The header runs along the top of the page. From left to right:
+
+| Control | What it does |
+|---|---|
+| **Bowtie / Decision trees / Tabletop** | Moves between the three pages. On most screens the middle label reads **Trees**. |
+| Mode button (round) | **Standalone** (gray) or **End-to-end** (purple). See [End-to-end scenarios](End-to-end-scenarios). |
+| **Plan / Table / Present** | The seven planning steps, the MSEL table and the exercise package (see below). |
+| **View / Edit** | View is read-only; Edit lets you change things. Moving to another page keeps the one you are using. |
+| **File ▾** | **New blank exercise**, **New from starter exercise…**, Open, Save As, **Draft an exercise with AI…**, **Auto-save every 5 minutes**, Settings, **Keep work in this tab only**, Clear data and About. In View, the items that change the exercise are hidden. |
+| Disk button | Saves to a file (**Ctrl+S**). An orange dot means unsaved changes. See [Files and templates](Files-and-templates). |
+| **↶ Undo** / **↷ Redo** | Step back and forward through changes (Edit only). |
+| **Guide (Word)** | Exports the facilitator guide from any area. |
+| **Deck (PowerPoint)** | Exports the briefing deck from any area. |
+| **? Help** | Help for the area you are in (**?**). |
+| **Panel ⟩** | Hides the side panel; it then reads **⟨ Panel**. The `\` key does the same. |
+
+The Tabletop page has no zoom, picture export or search. In end-to-end mode a purple scenario bar appears under the header.
+
 ## The three areas: Plan, Table, Present
 
 The switch in the header has three areas:
