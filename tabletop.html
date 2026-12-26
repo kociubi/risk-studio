@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nbCjevJuIDS+lkrO9SpiuqYOv+dyTuCdeYYSXOf06hI='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EMiqozoqFXa4MdPY35t9cpJxDitO4we6Dc+nH4thZ/A='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tabletop · Risk Studio</title>
 <style>
@@ -3721,7 +3721,8 @@ const HELP = {
 <h4>Plan, Table, Present</h4>
 <ul><li><b>Plan</b> walks through seven steps, listed in the side panel. A step gets a tick when it has the minimum it needs. <b>Checks</b> in the side panel list what to fix; click one to go there.</li>
 <li><b>Table</b> is the Master Scenario Events List (MSEL): every inject, decision point and branch in time order. <b>Present</b> previews and exports the exercise package.</li>
-<li><b>View</b> is read-only; <b>Edit</b> lets you change things. The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools.</li></ul>
+<li><b>View</b> is read-only; <b>Edit</b> lets you change things. The <b>Bowtie / Decision trees / Tabletop</b> switch at the top left moves between the three tools.</li>
+<li>The rest of the header: <b>File ▾</b> and the disk button (save), <b>↶ Undo</b> and <b>↷ Redo</b> (Edit only), <b>Guide (Word)</b> and <b>Deck (PowerPoint)</b>, which export from any area, <b>? Help</b> and <b>Panel ⟩</b>, which hides the side panel (it then reads <b>⟨ Panel</b>; <kbd>\\</kbd> does the same).</li></ul>
 <h4>The steps</h4>
 <ol><li><b>Setup</b>: objectives (tag each with a NIST CSF function), scope, roles, ground rules, agenda, and the <b>recovery targets</b>: RTO (time to restore), RPO (data you can afford to lose) and MTD (when the outage itself causes serious harm). Write durations as 30m, 4h or 3d, measured from the start of the incident (T+0).</li>
 <li><b>Scenario</b>: link a bowtie (the one open on the Bowtie page, or a saved file), tick the threats and consequences to play, and set each barrier on the path to <i>holds</i>, <i>degraded</i>, <i>fails</i> or <i>let players decide</i>. <b>Draft injects from the path</b> writes a first set of injects you then reword. <b>Open in Bowtie</b> shows the exercise's bowtie there; the Bowtie page asks before it replaces a different bowtie (Cancel, Save first or Replace). Linking a bowtie about a different top event also asks first. The ground truth is for the facilitator only and never goes into player outputs.</li>

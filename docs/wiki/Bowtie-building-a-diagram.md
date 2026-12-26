@@ -2,6 +2,38 @@ This page is for risk profilers who build bowties. It covers the three ways to s
 
 Everything here happens in **Diagram** with the **View** / **Edit** switch on **Edit**. In View the building tools are hidden so nothing changes by accident. If a term is new to you, see [Concepts and glossary](Concepts-and-glossary).
 
+## The toolbar
+
+The header runs along the top of the page. From left to right:
+
+| Control | What it does |
+|---|---|
+| **Bowtie / Decision trees / Tabletop** | Moves between the three pages. On most screens the middle label reads **Trees**. |
+| Mode button (round) | **Standalone** (gray) or **End-to-end** (purple). See [End-to-end scenarios](End-to-end-scenarios). |
+| **Diagram / Table / Present** | The diagram, the same bowtie as a register ([Table and Excel](Bowtie-table-and-Excel)), and pages for PDF and PowerPoint ([Present](Bowtie-present-PDF-and-PowerPoint)). |
+| **View / Edit** | View is read-only; Edit lets you change things. Moving to another page keeps the one you are using. |
+| **File ▾** | New, templates, the guided builder, Open, Save As, templates, Draft with AI, **Auto-save every 5 minutes**, Settings, **Keep work in this tab only**, Clear data and About. In View, the items that change the diagram are hidden. |
+| Disk button | Saves to a file (**Ctrl+S**). An orange dot means unsaved changes; hover to see the file name. See [Files and templates](Files-and-templates). |
+| **↶ Undo** / **↷ Redo** | Step back and forward through changes (Edit only). |
+| **+ Threat** / **+ Consequence** | Add a threat or consequence (Edit only). |
+| **−**, zoom percentage, **+**, **Fit** | Zoom out, the current zoom, zoom in, and fit the whole diagram to the screen (**F**). Hidden in Table. |
+| **Export SVG** / **Export PNG** | Save a picture of the diagram ([details](Bowtie-present-PDF-and-PowerPoint#export-svg-or-png-from-diagram)). Shown only in Diagram. |
+| **Search** (magnifier) | Searches the diagram, the library and the templates (**Ctrl+K** or **/**). See [Search everything](Bowtie-view-filters-and-search#search-everything). |
+| **? Help** | Help for the area you are in (**?**). It has tabs for every area. |
+| **Panel ⟩** | Hides the side panel to give the diagram more room; it then reads **⟨ Panel**. The `\` key does the same, and the page remembers your choice. |
+
+On narrower screens the toolbar shortens its labels: **Undo**, **Redo**, **Search** and **Help** show only their icons and **Export SVG** reads **SVG**. Hover over a button for its full name. In end-to-end mode a purple scenario bar appears under the header.
+
+## The side panel
+
+The panel on the right changes with what is selected:
+
+- **Nothing selected (Edit):** the **Diagram** title and **Theme**, the **Show** options (what each box shows) with **Fill missing descriptions**, **Applications** (the application list and where each is hosted), **Owners** (the owner list), **Add threats & consequences** (the library), a **Summary** of counts, an **Implementation status** bar and **How to use** tips.
+- **A box selected (Edit):** what the box is, coloured buttons to add, move, duplicate or delete, then every field for that box (label, description, ratings, owner, applications) and **Add from library** suggestions. See [Barriers, owners, apps and hosting](Bowtie-barriers-owners-apps-and-hosting).
+- **View:** **Filter** at the top, then an **Overview** (hazard, top event, **At a glance** counts and every threat and consequence as a link) or the selected box's details. See [View, filters and search](Bowtie-view-filters-and-search).
+
+Sections such as **Show**, **Applications** and **Owners** open and close with a click, and stay as you left them.
+
 ## Start from a blank bowtie
 
 A new browser tab opens the Bowtie page with a blank bowtie: a title of "Untitled bowtie", a **Hazard**, a **Top event**, one threat (**Threat 1**) and one consequence (**Consequence 1**). You can start building straight away.

@@ -18,9 +18,17 @@ Along the top you'll see:
 
 - the **Bowtie / Decision trees / Tabletop** switch, which moves between the three pages (on most screens the middle label is shortened to **Trees**);
 - the round **mode button**: gray **Standalone** (the default) or purple **End-to-end** (see step 6);
-- **File ▾**, with the disk button beside it for saving;
 - **Diagram / Table / Present** with a **View / Edit** switch;
-- **?** for Help on whatever you are looking at. Every page and area has its own Help.
+- **File ▾**, with the disk button beside it for saving;
+- **↶ Undo** and **↷ Redo** (in Edit);
+- **+ Threat** and **+ Consequence** (in Edit);
+- **−**, the zoom percentage, **+** and **Fit**, to zoom the diagram;
+- **Export SVG** and **Export PNG**, which save a picture of the diagram;
+- **Search** (the magnifier, or **Ctrl+K**), which searches the diagram, the library and the templates;
+- **? Help** for whatever you are looking at. Every page and area has its own Help;
+- **Panel ⟩**, which hides the side panel on the right (it then reads **⟨ Panel**; the `\` key does the same).
+
+On narrower screens some labels shorten (Undo, Redo and Search show only their icons, Export SVG reads SVG); hover over a button to see its full name. In View, the editing buttons are hidden. Each page's toolbar is described in full on its own page: [Bowtie](Bowtie-building-a-diagram#the-toolbar), [Decision trees](Decision-trees-building-a-tree#the-toolbar) and [Tabletop](Tabletop-planning-an-exercise#the-header).
 
 ## 2. Start a bowtie from a template
 
