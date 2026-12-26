@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EONVGKBzhwaqIULPC3ZUGGk1xQRgLz+4TlEDWYletn0='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wQzmtcOZt/b2rnt4SAR/okzSz1VfXaJEpxfwm3tSYEM='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Decision trees · Risk Studio</title>
 <style>
@@ -539,6 +539,8 @@ const RS = (() => {
   // browser profile, or after Clear data) and the page marks the tab as seen; otherwise the reload showed the real storage.
   // Without that check, what the person did on that first page went into the separate storage and was lost.
   const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry', PROBE = 'riskstudio.lsProbe';
+  // View or Edit follows you to the next page (see markInternal() and takeEdit()). Per tab, never moved to localStorage.
+  const CARRY = 'riskstudio.carryEdit';
   const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
   const reloading = (() => {
     try {
@@ -870,6 +872,7 @@ const RS = (() => {
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
 <li>Each page shows one document at a time. A new tab opens every page blank; while you work, each page keeps its document in the tab (or, with <b>Keep work in this tab only</b> off, in the browser, and reopens it there). <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
 <li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
+<li>Moving to another page keeps <b>View</b> or <b>Edit</b>: the page switch, the scenario bar and the links between the pages (such as <b>Open in Bowtie</b>, <b>Open in Decision trees</b> and <b>Open tree</b>) open the next page in the one you were using. Each page keeps its own area (Diagram, Table, Plan or Present).</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
 <ul><li><b>The bowtie is the entry point.</b> Start a scenario on the Bowtie page: <b>Scenario ▾ ▸ New scenario…</b>, <b>File ▸ New blank scenario</b> (a blank bowtie with empty trees and tabletop), a template, the guided builder, or opening a bowtie file. A bowtie about another top event asks whether to start a new scenario or replace this scenario's bowtie.</li>
@@ -953,7 +956,7 @@ const RS = (() => {
   }
   // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
   // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
-  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, PROBE, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, PROBE, ASKED, CARRY, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
   function setTabOnly(on){
     on = !!on; if (on === tabOnly()) { try { if (localStorage.getItem(STORE_KEY) == null) localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) {} return true; }
     const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
@@ -1198,7 +1201,25 @@ const RS = (() => {
   // With tab-only storage, closing the tab loses work. Ask first when a document has changes not saved to a file, but not
   // when moving between the Risk Studio pages in this tab.
   let internal = 0;
-  const markInternal = () => { internal = Date.now(); };
+  // markInternal() runs just before every move to another Risk Studio page (the page switch, the scenario bar and every
+  // link between the pages; also before a reload). It leaves this page's View or Edit choice in the tab for a few
+  // seconds, and the next page opens in the same one (takeEdit()), keeping its own area (Diagram, Table, Plan or
+  // Present). So reading in View stays in View, and editing stays in Edit, as you follow a link. A page opened any other
+  // way (typed, a bookmark, a new tab, a reload) uses its own last choice.
+  const markInternal = () => {
+    internal = Date.now();
+    if (!cfg.page || typeof cfg.editing !== 'function') return;
+    try { sessionStorage.setItem(CARRY, JSON.stringify({from:cfg.page, edit:!!cfg.editing(), at:Date.now()})); } catch(err) {}
+  };
+  // On a page's first run: true (Edit) or false (View) when the person just came from another Risk Studio page, else null.
+  // Read once; a page about to reload for its storage check leaves it for the reload. Nothing else is read from it.
+  function takeEdit(page){
+    if (reloading) return null;
+    let c = null; try { const raw = sessionStorage.getItem(CARRY); sessionStorage.removeItem(CARRY); c = JSON.parse(raw); } catch(err) { return null; }
+    if (!isObj(c) || typeof c.edit !== 'boolean' || typeof c.at !== 'number' || !own(PAGES, c.from) || c.from === page) return null;
+    const age = Date.now() - c.at;
+    return age >= 0 && age < 30000 ? c.edit : null;
+  }
   const unsavedAnywhere = () => KINDS.some(k => get(key(k) + '.unsaved') === '1');
   // The set a scenario's bowtie belongs to: the set with the same top event (this also covers scenarios adopted from
   // standalone mode, a bowtie replaced by another set's, and scenario files), else the set it was started from.
@@ -1207,7 +1228,7 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, GUIDE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, GUIDE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, takeEdit, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
 /*RS-SHARED-END*/
 'use strict';
@@ -2990,8 +3011,14 @@ $('#walk').addEventListener('click', e => {
 // Internally mode is 'edit' or 'view' (diagram) or 'table'; `editing` says whether the table is editable.
 // Stored as edit, view, table or tview (table, read-only).
 let mode = 'edit', editing = true;
+// linkEdit: the View (false) or Edit (true) of the page the person just came from, or null; links in from the other pages use it.
+let linkEdit = null;
 (() => { let m; try { m = RS.store.getItem('decision-trees.mode'); } catch(e) {}
-  if (m === 'tview') { mode = 'table'; editing = false; } else if (['edit', 'view', 'table'].includes(m)) { mode = m; editing = m !== 'view'; } })();
+  if (m === 'tview') { mode = 'table'; editing = false; } else if (['edit', 'view', 'table'].includes(m)) { mode = m; editing = m !== 'view'; }
+  // Coming from another page: open in the View or Edit used there (the area stays this page's own).
+  const c = linkEdit = RS.takeEdit('trees'); if (c === null || c === editing) return;
+  editing = c; if (mode !== 'table') mode = c ? 'edit' : 'view';
+  try { RS.store.setItem('decision-trees.mode', mode === 'table' && !editing ? 'tview' : mode); } catch(e) {} })();
 function setMode(m){
   if (!['edit', 'view', 'table', 'tview', 'present'].includes(m)) m = 'edit';
   if (m === 'present') { endInline(false); openWalk(); return; }
@@ -3751,7 +3778,7 @@ function e2eLink(){
 D = loadInitial();
 { const pd = RS.takeDisplay('trees'); if (pd) { for (const [k, v] of Object.entries(pd)) if (k !== 'theme' || own(THEMES, v)) D.settings[k] = v; persist(); } }   // from a settings file loaded on another page
 e2eLink(); if (RS.isOn()) { const u = FILELINK.state.dirty; persist(); if (!u) FILELINK.detach(); }  // building the scenario's trees is not an edit
-RS.init({page:'trees', openModal, closeModal, toast, onExternal:k => { if (k === 'bowtie') { e2eLink(); render(); renderPanel(); persist(); } }});
+RS.init({page:'trees', openModal, closeModal, toast, editing:() => editing, onExternal:k => { if (k === 'bowtie') { e2eLink(); render(); renderPanel(); persist(); } }});
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setArea(b.dataset.mode));
 document.querySelectorAll('#editSeg button').forEach(b => b.onclick = () => setEditing(b.dataset.edit === '1'));
 $('#bPanel').onclick = () => togglePanel();
@@ -3763,8 +3790,10 @@ render(); renderPanel(); updateButtons();
 requestAnimationFrame(fit);
 // Links from the Bowtie page: #barrier=<key or id> filters actions; #root=<key or id> opens the tree for a threat or consequence.
 function treeUsesAny(t, ids){ let hit = false; walkNodes(t.node, n => { if (n.type === 'action' && ids.has(n.actionId)) hit = true; }); return hit; }
+// A link in shows the tree in the View or Edit of the page it came from (linkEdit, read once), else in View.
+function linkMode(){ const ed = linkEdit === true; linkEdit = null; return ed ? 'edit' : 'view'; }
 function applyHash(){
-  let p; try { p = new URLSearchParams(location.hash.slice(1)); } catch(e) { return; }
+  let p; try { p = new URLSearchParams(location.hash.slice(1)); } catch(e) { linkEdit = null; return; }
   if (p.get('open') === 'tabletop') { try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} takeHandoff(p); return; }
   if (p.get('bnew')) { try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} startBarrierTree({key:p.get('key'), id:p.get('id'), label:(p.get('label') || '').slice(0, 300), side:p.get('side')}); return; }
   const bar = (p.get('barrier') || '').slice(0, 300), root = (p.get('root') || '').slice(0, 300), tr = (p.get('tree') || '').slice(0, 300);
@@ -3782,7 +3811,7 @@ function applyHash(){
     if (!ids.size) toast('No action is linked to that barrier yet');
     else { if (!treeUsesAny(tree(), ids)) { const t = D.trees.find(x => treeUsesAny(x, ids)); if (t) D.cur = t.id; } toast(ids.size + (ids.size > 1 ? ' actions are' : ' action is') + ' linked to this barrier'); }
   }
-  sel = keep; persist(); setMode('view'); requestAnimationFrame(() => { fit(); if (keep) select(keep); });
+  sel = keep; persist(); setMode(linkMode()); requestAnimationFrame(() => { fit(); if (keep) select(keep); });
 }
 // From the Bowtie page (a barrier's panel or right-click menu): #bnew=1&key=&id=&label=&side= starts a decision tree for that
 // barrier, or shows the one this file already has. A new tree gets a first draft of the decision: the situation, whether the
@@ -3835,7 +3864,7 @@ function focusTree(key, nodeId, pos){
 function offerStarter(root){
   const tpl = TEMPLATES.find(t => t.start !== 'barrier' && t.rootKey === root);
   if (!tpl) { toast('No decision tree starts from that bowtie item yet. + Tree starts one.'); return; }
-  const add = () => { mutate(() => { addTemplate(D, tpl); sel = null; }); setMode('view'); requestAnimationFrame(fit); toast('Added ' + tpl.name + ' (Undo removes it)'); };
+  const add = () => { mutate(() => { addTemplate(D, tpl); sel = null; }); setMode(editing ? 'edit' : 'view'); requestAnimationFrame(fit); toast('Added ' + tpl.name + ' (Undo removes it)'); };
   if (treesEmpty(D)) { useStarter.add = false; useStarter(d => addTemplate(d, tpl), tpl.name); return; }
   openModal('No tree for this bowtie item yet', `<p>No decision tree in this file starts from <b>${esc(tpl.root)}</b>.</p><p>The starter tree <b>${esc(tpl.name)}</b> does. Add it to this file?</p><p class="hint">${esc(mdSummary(tpl.desc, 220))}</p>`,
     `<button id="osCancel">Not now</button><button class="primary" id="osAdd">Add the starter tree</button>`);
@@ -3848,7 +3877,8 @@ function offerStarter(root){
 function takeHandoff(p){
   let h = null; try { h = JSON.parse(RS.store.getItem('tabletop.handoff.trees')); RS.store.removeItem('tabletop.handoff.trees'); } catch(e) {}
   const key = (p.get('tree') || '').slice(0, 60), node = p.get('node'), pos = p.get('n');
-  const show = () => { focusTree(key, node, pos); const keep = sel; persist(); setMode('view'); requestAnimationFrame(() => { fit(); if (keep) select(keep); }); };
+  const lm = linkMode();
+  const show = () => { focusTree(key, node, pos); const keep = sel; persist(); setMode(lm); requestAnimationFrame(() => { fit(); if (keep) select(keep); }); };
   if (key && D.trees.some(t => t.key === key)) { show(); toast('Opened the tree from the tabletop exercise'); return; }
   // starter trees come in the link (tpl=id,id,...); only a whole file comes through storage
   if (!h && p.get('tpl')) h = {templates:String(p.get('tpl')).split(',').slice(0, 40), label:p.get('label') || ''};
@@ -3865,7 +3895,7 @@ function takeHandoff(p){
   if (!key || !d.trees.some(t => t.key === key)) d.cur = d.trees[0].id;
   guardTrees(() => { mutate(() => { D = d; sel = null; selAction = null; }); FILELINK.detach(); show(); toast('Opened the exercise\'s decision trees (Undo to get the old ones back)'); });
 }
-applyHash();
+applyHash(); linkEdit = null;   // only the first look at the link uses the View or Edit carried from the other page
 window.addEventListener('hashchange', applyHash);
 window.__dtree = { get data(){ return D; }, exportSVGString, select, doAct, setMode, togglePanel, openWalk, addTemplate, TEMPLATES, BARRIER_TEMPLATES, barrierTemplateFor };
 /* ============================== global search ============================== */

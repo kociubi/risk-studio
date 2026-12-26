@@ -89,7 +89,7 @@ Each page refuses the wrong kind of file with a note: a bowtie file is linked in
 - If its bowtie has no unsaved changes, the exercise's bowtie opens straight away.
 - Otherwise it asks **Replace the open bowtie?**: **Cancel**, **Save first** (saves the open bowtie to a file, then replaces it) or **Replace**. Undo on the Bowtie page brings the old one back.
 
-**Open tree ↗** on a decision point shows its tree, at its starting step, on the Decision trees page. **Open in Decision trees** (in Decision points) shows all the exercise's trees there. If the open trees file already has that tree, it is just shown. Otherwise the exercise's trees replace the open file, asking **Cancel**, **Save first** or **Replace** if it has unsaved changes. Either way the page opens in View.
+**Open tree ↗** on a decision point shows its tree, at its starting step, on the Decision trees page. **Open in Decision trees** (in Decision points) shows all the exercise's trees there. If the open trees file already has that tree, it is just shown. Otherwise the exercise's trees replace the open file, asking **Cancel**, **Save first** or **Replace** if it has unsaved changes. Either way the page opens in View or Edit, whichever the Tabletop page was in.
 
 A very large bowtie or trees file can't be handed over this way; the page says to open its file on the other page instead.
 

@@ -62,7 +62,7 @@ Back to [all journeys](README.md).
 **Risk profiler, Risk stakeholder · Works** · Tests: `dtree_link`
 
 1. On the Bowtie page, select a barrier or escalation barrier. The panel's **Response actions (decision trees)** section lists the linked actions and the trees that use them.
-2. **Open in Decision trees →** opens that page in View, filtered to those actions, showing a tree that uses them.
+2. **Open in Decision trees →** opens that page filtered to those actions, showing a tree that uses them, in View or Edit, whichever the Bowtie page was in.
 
 **Result:** the response actions behind a barrier, one click away.
 
@@ -101,7 +101,7 @@ Back to [all journeys](README.md).
 **Risk profiler, Risk stakeholder · Works** · Tests: `test_barrier_tree_context`
 
 1. On the Decision trees page, with a bowtie linked, use **Open in Bowtie ↗** in the tree panel's bowtie setting, the **↗** beside each linked barrier on an action, or **Open in Bowtie** on an action in View.
-2. The Bowtie page opens with that box selected and in view. If the item is not in the bowtie open there, the page says so.
+2. The Bowtie page opens with that box selected and in view, in View or Edit, whichever the Decision trees page was in. If the item is not in the bowtie open there, the page says so.
 
 **Result:** links work both ways between a tree and its bowtie.
 

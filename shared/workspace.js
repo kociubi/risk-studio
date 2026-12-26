@@ -46,6 +46,8 @@ const RS = (() => {
   // browser profile, or after Clear data) and the page marks the tab as seen; otherwise the reload showed the real storage.
   // Without that check, what the person did on that first page went into the separate storage and was lost.
   const SEEN = 'riskstudio.ls', RETRY = 'riskstudio.lsRetry', PROBE = 'riskstudio.lsProbe';
+  // View or Edit follows you to the next page (see markInternal() and takeEdit()). Per tab, never moved to localStorage.
+  const CARRY = 'riskstudio.carryEdit';
   const seen = () => { try { if (localStorage.getItem(SEEN) !== '1') localStorage.setItem(SEEN, '1'); sessionStorage.setItem(SEEN, '1'); } catch(e) {} };
   const reloading = (() => {
     try {
@@ -377,6 +379,7 @@ const RS = (() => {
 <ul><li>The round button next to the page switch shows the mode. <b>Standalone</b> (gray): each page keeps its own document, as before, and links to the other pages only when you link them by hand. <b>End-to-end</b> (purple): the bowtie, its decision trees and the tabletop exercise belong to one <b>scenario</b>, and every page shows that scenario.</li>
 <li>Each page shows one document at a time. A new tab opens every page blank; while you work, each page keeps its document in the tab (or, with <b>Keep work in this tab only</b> off, in the browser, and reopens it there). <b>New</b>, a template or starter, and <b>Open…</b> replace that page's document, and ask first (Cancel, Save first or Replace) when it has changes that are not saved to a file.</li>
 <li>A file you open, or a scenario file, opens in <b>View</b> so nothing in it changes by accident (Table stays Table). Choose <b>Edit</b> to change it.</li>
+<li>Moving to another page keeps <b>View</b> or <b>Edit</b>: the page switch, the scenario bar and the links between the pages (such as <b>Open in Bowtie</b>, <b>Open in Decision trees</b> and <b>Open tree</b>) open the next page in the one you were using. Each page keeps its own area (Diagram, Table, Plan or Present).</li>
 <li>Switching modes never deletes anything. Standalone documents and scenarios are stored separately. The first time you turn end-to-end on, the bowtie open on the Bowtie page becomes your first scenario, with its trees and tabletop when they are about the same bowtie.</li></ul>
 <h4>Working end to end</h4>
 <ul><li><b>The bowtie is the entry point.</b> Start a scenario on the Bowtie page: <b>Scenario ▾ ▸ New scenario…</b>, <b>File ▸ New blank scenario</b> (a blank bowtie with empty trees and tabletop), a template, the guided builder, or opening a bowtie file. A bowtie about another top event asks whether to start a new scenario or replace this scenario's bowtie.</li>
@@ -460,7 +463,7 @@ const RS = (() => {
   }
   // Turn tab-only storage on or off. Everything Risk Studio keeps (apart from display settings) moves with it: on, from
   // localStorage into this tab, where it is no longer readable by other tabs or pages; off, from this tab back to localStorage.
-  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, PROBE, ASKED, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
+  const SESSION_ONLY = [TAB_KEY, SEEN, RETRY, PROBE, ASKED, CARRY, 'riskstudio.justOn', 'risk-studio.dlNote'];  // always kept per tab: never moved to localStorage
   function setTabOnly(on){
     on = !!on; if (on === tabOnly()) { try { if (localStorage.getItem(STORE_KEY) == null) localStorage.setItem(STORE_KEY, on ? 'tab' : 'browser'); } catch(err) {} return true; }
     const from = on ? localStorage : sessionStorage, to = on ? sessionStorage : localStorage, moved = [];
@@ -705,7 +708,25 @@ const RS = (() => {
   // With tab-only storage, closing the tab loses work. Ask first when a document has changes not saved to a file, but not
   // when moving between the Risk Studio pages in this tab.
   let internal = 0;
-  const markInternal = () => { internal = Date.now(); };
+  // markInternal() runs just before every move to another Risk Studio page (the page switch, the scenario bar and every
+  // link between the pages; also before a reload). It leaves this page's View or Edit choice in the tab for a few
+  // seconds, and the next page opens in the same one (takeEdit()), keeping its own area (Diagram, Table, Plan or
+  // Present). So reading in View stays in View, and editing stays in Edit, as you follow a link. A page opened any other
+  // way (typed, a bookmark, a new tab, a reload) uses its own last choice.
+  const markInternal = () => {
+    internal = Date.now();
+    if (!cfg.page || typeof cfg.editing !== 'function') return;
+    try { sessionStorage.setItem(CARRY, JSON.stringify({from:cfg.page, edit:!!cfg.editing(), at:Date.now()})); } catch(err) {}
+  };
+  // On a page's first run: true (Edit) or false (View) when the person just came from another Risk Studio page, else null.
+  // Read once; a page about to reload for its storage check leaves it for the reload. Nothing else is read from it.
+  function takeEdit(page){
+    if (reloading) return null;
+    let c = null; try { const raw = sessionStorage.getItem(CARRY); sessionStorage.removeItem(CARRY); c = JSON.parse(raw); } catch(err) { return null; }
+    if (!isObj(c) || typeof c.edit !== 'boolean' || typeof c.at !== 'number' || !own(PAGES, c.from) || c.from === page) return null;
+    const age = Date.now() - c.at;
+    return age >= 0 && age < 30000 ? c.edit : null;
+  }
   const unsavedAnywhere = () => KINDS.some(k => get(key(k) + '.unsaved') === '1');
   // The set a scenario's bowtie belongs to: the set with the same top event (this also covers scenarios adopted from
   // standalone mode, a bowtie replaced by another set's, and scenario files), else the set it was started from.
@@ -714,5 +735,5 @@ const RS = (() => {
     for (const [id, s] of Object.entries(SETS)) if (top && s.top.toLowerCase() === top) return id;
     const w = active(); return w && own(SETS, w.seed) ? w.seed : '';
   }
-  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, GUIDE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
+  return {VERSION, RELEASE_DATE, REPO_URL, LICENSE_URL, GUIDE_URL, openAbout, tooLarge, MAX_OPEN, openSettings, settingsData, readSettings, saveSettingsFile, loadSettingsFile, takeDisplay, takeLists, reloading, store, tabOnly, setTabOnly, markInternal, takeEdit, HELP, setOf, sample, guard, clearData, hasLast, restoreLast, markOn, init, adoptCurrent, edited, isOn, active, key, read, save, create, switchTo, turnOn, turnOff, bundle, isBundle, importBundle, viewAll, saveFile, openFile, renderBar, chooseMode, list:() => readList().list, remove, rename, SETS, LEGACY, PAGES};
 })();
